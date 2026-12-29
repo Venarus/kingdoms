@@ -7,6 +7,7 @@ namespace Kingdoms.Population
     /// <summary>Daily routine, homes, jobs, meals, taxes, mood and migration.</summary>
     public static class PopulationSystem
     {
+        public const int ShiftHour = 5;
         public const int MealHour = 18;
         public const int TaxHour = 20;
         public const int MaxTaxRate = 3;
@@ -14,6 +15,7 @@ namespace Kingdoms.Population
         public static void Step(KingdomState state)
         {
             AssignHomes(state);
+            if (state.HourOfDay == ShiftHour) RedistributeJobs(state);
             AssignJobs(state);
             Activity activity = ActivityAt(state.HourOfDay);
             foreach (Citizen citizen in state.Citizens) citizen.Activity = activity;
@@ -70,6 +72,65 @@ namespace Kingdoms.Population
             }
         }
 
+        /// <summary>
+        /// Every morning the most urgent places are filled first: food while bread is short, then carriers,
+        /// then what the stores lack. People keep their job where the place is still wanted.
+        /// </summary>
+        public static void RedistributeJobs(KingdomState state)
+        {
+            var places = new List<(int Urgency, int BuildingId)>();
+            bool hungry = state.Stored(ResourceType.Bread) < state.Citizens.Count * 8;
+            foreach (Building building in state.Buildings)
+            {
+                if (!building.IsWorking) continue;
+                for (int slot = 0; slot < building.Definition.Jobs; slot += 1) places.Add((Urgency(state, building.Definition.Occupation, slot, hungry), building.Id));
+            }
+            places.Sort((a, b) => a.Urgency != b.Urgency ? a.Urgency.CompareTo(b.Urgency) : a.BuildingId.CompareTo(b.BuildingId));
+            int workers = Math.Max(0, state.Citizens.Count - state.BuilderQuota);
+            var wanted = new Dictionary<int, int>();
+            for (int i = 0; i < Math.Min(workers, places.Count); i += 1)
+            {
+                wanted.TryGetValue(places[i].BuildingId, out int count);
+                wanted[places[i].BuildingId] = count + 1;
+            }
+            foreach (Citizen citizen in state.Citizens)
+            {
+                if (citizen.WorkplaceId == Citizen.None) continue;
+                wanted.TryGetValue(citizen.WorkplaceId, out int left);
+                if (left > 0)
+                {
+                    wanted[citizen.WorkplaceId] = left - 1;
+                    continue;
+                }
+                citizen.WorkplaceId = Citizen.None;
+                citizen.Occupation = Occupation.None;
+            }
+            foreach (Citizen citizen in state.Citizens)
+            {
+                if (citizen.WorkplaceId != Citizen.None) continue;
+                Building next = state.Buildings.Find(b => wanted.TryGetValue(b.Id, out int left) && left > 0);
+                if (next == null) return;
+                wanted[next.Id] -= 1;
+                citizen.WorkplaceId = next.Id;
+                citizen.Occupation = next.Definition.Occupation;
+            }
+        }
+
+        private static int Urgency(KingdomState state, Occupation occupation, int slot, bool hungry)
+        {
+            switch (occupation)
+            {
+                // Enough grain in store lets the farmers do other work.
+                case Occupation.Farmer: return (hungry && state.Stored(ResourceType.Wheat) < 40 ? 0 : 8) + slot * 3;
+                case Occupation.Miller: return (hungry && state.Stored(ResourceType.Flour) < 40 ? 1 : 8) + slot * 5;
+                case Occupation.Baker: return (hungry ? 1 : 8) + slot * 5;
+                case Occupation.Carrier: return 2 + slot * (slot < 2 ? 3 : 7);
+                case Occupation.Woodcutter: return (state.Stored(ResourceType.Wood) < 50 ? 4 : 14) + slot * 6;
+                case Occupation.Quarryman: return (state.Stored(ResourceType.Stone) < 40 ? 5 : 16) + slot * 6;
+                default: return 10 + slot * 6;
+            }
+        }
+
         // Every workplace gets its first worker before any gets its second one.
         private static void AssignJobs(KingdomState state)
         {
@@ -117,7 +178,7 @@ namespace Kingdoms.Population
             {
                 bool fed = state.TakeStored(ResourceType.Bread, 1) == 1;
                 citizen.Hunger = fed ? Math.Max(0, citizen.Hunger - 40) : Math.Min(100, citizen.Hunger + 20);
-                int mood = 60 + (citizen.HomeId == Citizen.None ? -25 : 15) + (citizen.Hunger == 0 ? 15 : -citizen.Hunger / 2) - state.TaxRate * 12;
+                int mood = 60 + (citizen.HomeId == Citizen.None ? -25 : 15) + (citizen.Hunger == 0 ? 15 : -citizen.Hunger / 2) - state.TaxRate * 12 + state.HappinessBonus;
                 mood = Math.Max(0, Math.Min(100, mood));
                 citizen.Happiness += Math.Max(-10, Math.Min(10, mood - citizen.Happiness));
             }
@@ -126,7 +187,7 @@ namespace Kingdoms.Population
         private static void CollectTaxes(KingdomState state)
         {
             int rate = Math.Max(0, Math.Min(MaxTaxRate, state.TaxRate));
-            int income = rate * state.Citizens.Count;
+            int income = rate * state.Citizens.Count * (100 + state.TaxBonusPercent) / 100;
             state.Gold += income;
             state.Produced[(int)ResourceType.Gold] += income;
         }

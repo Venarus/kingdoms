@@ -44,6 +44,9 @@ namespace Kingdoms.Core
 
         public bool RepairOrdered { get; set; }
 
+        /// <summary>Siege damage below one health point.</summary>
+        public double Wear { get; set; }
+
         /// <summary>Worker hours collected for the current batch.</summary>
         public int BatchProgress { get; set; }
 
@@ -132,6 +135,18 @@ namespace Kingdoms.Core
         public int BuilderQuota { get; set; } = 2;
 
         public int Gold { get; set; }
+
+        /// <summary>Workshops pause while the warehouses hold this much of their product. Bread is exempt.</summary>
+        public int StockLimit { get; set; } = 100;
+
+        /// <summary>Units foreign merchants still carry today.</summary>
+        public int TradeCapacity { get; set; }
+
+        /// <summary>Set by the treasurer of the royal council.</summary>
+        public int TaxBonusPercent { get; set; }
+
+        /// <summary>Set by the steward and the legitimacy of the ruler.</summary>
+        public int HappinessBonus { get; set; }
 
         public int NextId { get; set; } = 1;
 

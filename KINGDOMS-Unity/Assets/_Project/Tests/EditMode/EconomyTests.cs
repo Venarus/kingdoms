@@ -124,6 +124,20 @@ namespace Kingdoms.Tests.EditMode
         }
 
         [Test]
+        public void MerchantsHaveLimitedRoomAndTakeGold()
+        {
+            KingdomSimulation simulation = TestWorld.Found();
+            KingdomState state = simulation.State;
+            Assert.AreEqual(0, MarketSystem.Buy(state, ResourceType.Bread, 10));
+            state.TradeCapacity = 15;
+            Assert.AreEqual(12, MarketSystem.Buy(state, ResourceType.Bread, 12));
+            Assert.AreEqual(26, state.Gold);
+            Assert.AreEqual(3, MarketSystem.Sell(state, ResourceType.Wood, 50));
+            Assert.AreEqual(29, state.Gold);
+            Assert.AreEqual(0, state.TradeCapacity);
+        }
+
+        [Test]
         public void NoGoodsAppearOrVanish()
         {
             KingdomSimulation simulation = TestWorld.Found();

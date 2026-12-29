@@ -12,7 +12,7 @@ namespace Kingdoms.Economy
                 Recipe recipe = building.Definition.Recipe;
                 if (recipe == null || !building.IsWorking) continue;
                 int workers = CountWorkers(state, building.Id);
-                if (workers == 0 || !CanRun(building, recipe)) continue;
+                if (workers == 0 || !CanRun(building, recipe) || IsPlentiful(state, recipe)) continue;
                 building.BatchProgress += workers;
                 while (building.BatchProgress >= recipe.Work && CanRun(building, recipe))
                 {
@@ -28,6 +28,16 @@ namespace Kingdoms.Economy
                 // A stopped workshop does not hoard work for later.
                 if (building.BatchProgress >= recipe.Work) building.BatchProgress = recipe.Work - 1;
             }
+        }
+
+        private static bool IsPlentiful(KingdomState state, Recipe recipe)
+        {
+            foreach (ResourceAmount item in recipe.Outputs)
+            {
+                int limit = item.Type == ResourceType.Bread ? state.StockLimit * 3 : state.StockLimit;
+                if (state.Stored(item.Type) < limit) return false;
+            }
+            return true;
         }
 
         public static int CountWorkers(KingdomState state, int buildingId)

@@ -11,7 +11,7 @@ namespace Kingdoms.Economy
         public const double MetresPerHour = 60;
 
         /// <summary>Inputs are kept in stock for this many batches.</summary>
-        public const int BatchesAhead = 3;
+        public const int BatchesAhead = 4;
 
         public static void Step(KingdomState state)
         {
@@ -70,7 +70,8 @@ namespace Kingdoms.Economy
                 {
                     int coming = building.Input[item.Type] + OnTheWay(state, building.Id, item.Type);
                     int wanted = Math.Min(item.Amount * BatchesAhead - coming, CartSize);
-                    if (wanted <= 0) continue;
+                    // Half-empty carts would keep every carrier busy with crumbs.
+                    if (wanted * 2 < Math.Min(item.Amount * BatchesAhead, CartSize)) continue;
                     Building source = Nearest(state, building, w => w.Store[item.Type] > 0);
                     if (source == null) continue;
                     int amount = source.Store.Take(item.Type, wanted);
@@ -84,9 +85,14 @@ namespace Kingdoms.Economy
         private static bool FetchOutputs(KingdomState state, Citizen carrier)
         {
             Building fullest = null;
+            int most = 0;
+            bool hungry = state.Stored(ResourceType.Bread) < state.Citizens.Count * 4;
             foreach (Building building in state.Buildings)
             {
-                if (building.IsWorking && building.Output.Used > 0 && (fullest == null || building.Output.Used > fullest.Output.Used)) fullest = building;
+                int rank = building.Output.Used + (hungry && building.Output[ResourceType.Bread] > 0 ? 100 : 0);
+                if (!building.IsWorking || rank <= most) continue;
+                fullest = building;
+                most = rank;
             }
             if (fullest == null) return false;
             Building target = Nearest(state, fullest, w => w.Store.Free > IncomingTo(state, w.Id));

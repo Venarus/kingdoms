@@ -23,9 +23,9 @@ namespace Kingdoms.Kingdom
         public ITerrain Terrain { get; }
 
         /// <summary>A new kingdom: one warehouse with supplies, two cottages, eight people.</summary>
-        public static KingdomSimulation Found(string name, ulong seed, BuildingCatalog catalog, ITerrain terrain, double x = 0, double z = 0)
+        public static KingdomSimulation Found(string name, ulong seed, BuildingCatalog catalog, ITerrain terrain, double x = 0, double z = 0, int firstId = 1)
         {
-            var state = new KingdomState(name, seed) { Gold = 50, Hour = 6 };
+            var state = new KingdomState(name, seed) { Gold = 50, Hour = 6, NextId = firstId };
             var simulation = new KingdomSimulation(state, catalog, terrain);
             Building warehouse = simulation.AddFinished("warehouse", x, z);
             Stock(state, warehouse, ResourceType.Wood, 160);
