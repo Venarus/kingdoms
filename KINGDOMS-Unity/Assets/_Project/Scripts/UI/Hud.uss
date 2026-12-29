@@ -1,0 +1,72 @@
+:root {
+    --stone: rgba(27, 24, 21, 0.94);
+    --stone-light: rgb(46, 41, 35);
+    --line: rgb(92, 74, 47);
+    --bronze: rgb(176, 130, 68);
+    --gold: rgb(224, 184, 108);
+    --parchment: rgb(233, 221, 194);
+    --muted: rgb(170, 156, 130);
+    --bad: rgb(222, 112, 84);
+    --good: rgb(150, 190, 118);
+}
+
+.root { position: absolute; left: 0; right: 0; top: 0; bottom: 0; color: var(--parchment); font-size: 14px; }
+.panel { background-color: var(--stone); border-width: 1px; border-color: var(--line); padding: 12px; }
+.title { font-size: 20px; color: var(--gold); margin-bottom: 6px; }
+.section { font-size: 15px; color: var(--gold); margin-top: 12px; margin-bottom: 4px; border-bottom-width: 1px; border-bottom-color: var(--line); padding-bottom: 3px; }
+.text { white-space: normal; margin-bottom: 3px; }
+.muted { color: var(--muted); }
+.bad { color: var(--bad); }
+.good { color: var(--good); }
+.row { flex-direction: row; align-items: center; }
+.wrap { flex-direction: row; flex-wrap: wrap; }
+.grow { flex-grow: 1; }
+.between { flex-direction: row; justify-content: space-between; align-items: center; }
+
+.button {
+    background-color: var(--stone-light); border-width: 1px; border-color: var(--line); border-radius: 0;
+    color: var(--parchment); padding: 6px 11px; margin: 2px; -unity-text-align: middle-center;
+}
+.button:hover { background-color: rgb(66, 56, 43); border-color: var(--bronze); }
+.button:active { background-color: rgb(92, 70, 36); }
+.button:disabled { opacity: 0.42; }
+.button.on { background-color: rgb(98, 74, 35); border-color: var(--gold); color: rgb(255, 243, 214); }
+.button:focus { border-color: var(--gold); }
+
+.topbar { position: absolute; left: 0; right: 0; top: 0; height: 52px; flex-direction: row; align-items: center; padding: 0 12px; border-width: 0 0 2px 0; }
+.realm { font-size: 21px; color: var(--gold); margin-right: 4px; }
+.date { width: 132px; margin-left: 12px; color: var(--muted); }
+.goods { flex-direction: row; align-items: center; margin-right: 13px; }
+.goods-icon { width: 34px; height: 34px; margin-right: 2px; }
+.goods-value { min-width: 28px; font-size: 16px; }
+
+.tabs { position: absolute; left: 0; top: 66px; width: 92px; }
+.tab { width: 92px; height: 46px; margin: 0 0 3px 0; border-left-width: 0; font-size: 14px; }
+.side { position: absolute; left: 100px; top: 66px; width: 392px; bottom: 20px; }
+.context { position: absolute; left: 508px; right: 372px; bottom: 16px; min-height: 96px; }
+.news { position: absolute; right: 12px; bottom: 16px; width: 344px; max-height: 250px; }
+.news-line { white-space: normal; margin-bottom: 5px; font-size: 13px; }
+
+.card { flex-direction: row; align-items: center; background-color: rgba(60, 52, 42, 0.6); border-width: 1px; border-color: var(--line); padding: 5px 8px; margin-bottom: 4px; }
+.card:hover { border-color: var(--bronze); background-color: rgba(78, 66, 48, 0.75); }
+.card.off { opacity: 0.55; }
+.card-icon { width: 58px; height: 58px; margin-right: 10px; }
+.card-name { font-size: 16px; }
+.cost { flex-direction: row; align-items: center; margin-right: 8px; }
+.cost-icon { width: 20px; height: 20px; }
+
+.bar { height: 8px; background-color: rgb(20, 18, 16); border-width: 1px; border-color: var(--line); margin: 3px 0 5px 0; }
+.bar-fill { height: 100%; background-color: var(--bronze); }
+.banner-dot { width: 14px; height: 20px; margin-right: 8px; border-width: 1px; border-color: var(--gold); }
+
+.map { height: 300px; margin-top: 6px; background-color: rgb(196, 178, 138); border-width: 2px; border-color: rgb(110, 82, 44); }
+.map-place { position: absolute; width: 104px; margin-left: -52px; margin-top: -24px; align-items: center; color: rgb(56, 38, 20); }
+.map-place.on .map-seal { border-color: rgb(120, 24, 20); border-width: 3px; }
+.map-seal { width: 26px; height: 26px; border-radius: 13px; border-width: 2px; border-color: rgb(70, 48, 24); }
+.map-name { font-size: 14px; -unity-font-style: bold; }
+
+.shade { position: absolute; left: 0; right: 0; top: 0; bottom: 0; align-items: center; justify-content: center; background-color: rgba(8, 7, 6, 0.62); }
+.menu { width: 380px; }
+.menu .button { height: 38px; font-size: 16px; }
+.box { position: absolute; border-width: 1px; border-color: var(--gold); background-color: rgba(224, 184, 108, 0.14); }
+.hint { position: absolute; left: 508px; right: 372px; bottom: 124px; -unity-text-align: middle-center; font-size: 16px; }

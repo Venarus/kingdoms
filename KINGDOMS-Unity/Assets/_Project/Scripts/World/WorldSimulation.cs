@@ -158,6 +158,27 @@ namespace Kingdoms.World
             return true;
         }
 
+        /// <summary>Survivors of a company at home become citizens again.</summary>
+        public bool Disband(Company company)
+        {
+            ArmyEntry entry = State.Army.Find(e => e.Company == company);
+            Realm realm = State.Find(company.OwnerId);
+            if (entry == null || entry.TravelHours > 0 || entry.Region != realm.Region || company.Fighting) return false;
+            State.Army.Remove(entry);
+            RecruitmentSystem.Disband(realm.Kingdom, companies[entry.Region], company);
+            return true;
+        }
+
+        public bool Demolish(int realmId, int buildingId)
+        {
+            Realm realm = State.Find(realmId);
+            Building building = realm.Kingdom.FindBuilding(buildingId);
+            if (building == null || building.IsWarehouse) return false;
+            ConstructionSystem.Damage(realm.Kingdom, building, building.Health);
+            maps[realm.Region].Rebuild(realm.Kingdom);
+            return true;
+        }
+
         public List<int> DeclareWar(int attacker, int defender)
         {
             List<int> joined = DiplomacySystem.DeclareWar(State.Diplomacy, attacker, defender, State.Day, State.RealmIds());

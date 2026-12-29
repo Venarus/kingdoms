@@ -25,7 +25,7 @@ export const resources = [
   }),
   resource('IronIngot', 'Iron ingots', (b) => {
     for (const [x, y, z] of [[-0.17, 0.08, 0], [0.17, 0.08, 0], [0, 0.23, 0]]) {
-      b.at({ x, y, z }, () => b.surface('M_Steel', 4, 1, (i, j) => {
+      b.at({ x, y, z }, () => b.surface('M_Steel', 3, 1, (i, j) => {
         const [px, py] = [[0.14, -0.075], [0.1, 0.075], [-0.1, 0.075], [-0.14, -0.075], [0.14, -0.075]][i];
         return [-px, py, j ? -0.34 : 0.34];
       }, { uv: (i, j) => [i, j], normalFn: (i) => [[-0.9, 0.3, 0], [-0.4, 0.9, 0], [0.4, 0.9, 0], [0.9, 0.3, 0], [-0.9, 0.3, 0]][i], tint: shade(0.95) }));
