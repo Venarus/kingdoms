@@ -5,7 +5,7 @@ Isometric medieval fantasy kingdom simulator for Windows PC, set in Eldoria. Ear
 | Folder | Content | State |
 |---|---|---|
 | `KINGDOMS-3D-WORKSHOP` | Three.js asset workshop: generators, textures, GLB export, validation, preview | Working |
-| `KINGDOMS-Unity` | Unity 6 project tree. So far only the engine-free C# simulation and its tests | Compiles and passes its tests outside Unity. Never opened in Unity |
+| `KINGDOMS-Unity` | Unity 6.3 LTS project: simulation, game layer, interface, editor tools | Simulation tested. Game layer compiles, waits for its first run in Unity |
 | `tools/offline-csharp` | Compiles the C# assemblies and runs the tests without Unity | Working |
 | `docs` | Environment audit, architecture | |
 
@@ -29,5 +29,6 @@ Needs Node.js. In `KINGDOMS-3D-WORKSHOP` (use `npm.cmd` if PowerShell blocks `np
     node tools/offline-csharp/run-tests.mjs
 
 Needs the Roslyn compiler of Visual Studio or its Build Tools (or set `CSC_PATH`).
+`node tools/offline-csharp/check-unity.mjs` compiles the Unity code against the installed editor without starting it.
 
 Binary files are stored with Git LFS.

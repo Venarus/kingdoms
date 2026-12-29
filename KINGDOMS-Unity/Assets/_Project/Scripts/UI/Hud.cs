@@ -33,6 +33,7 @@ namespace Kingdoms.UI
         private VisualElement news;
         private VisualElement box;
         private Label hint;
+        private Label realmName;
         private Label date;
         private Label people;
         private Label mood;
@@ -86,6 +87,7 @@ namespace Kingdoms.UI
             GameSession session = GameSession.Instance;
             KingdomState kingdom = session.Kingdom;
             foreach (KeyValuePair<ResourceType, Label> item in goods) item.Value.text = (item.Key == ResourceType.Gold ? kingdom.Gold : kingdom.Stored(item.Key)).ToString();
+            realmName.text = session.Realm.Name;
             date.text = $"Day {kingdom.Day + 1}, {kingdom.HourOfDay:00}:00";
             people.text = $"{kingdom.Citizens.Count} people, {PopulationSystem.FreeHousing(kingdom)} free homes";
             int happiness = PopulationSystem.AverageHappiness(kingdom);
@@ -145,7 +147,8 @@ namespace Kingdoms.UI
             hud.pickingMode = PickingMode.Ignore;
             root.Add(hud);
 
-            VisualElement bar = Ui.Box("panel topbar", Ui.Text(GameSession.Instance.Realm.Name, "realm"));
+            realmName = Ui.Text(string.Empty, "realm");
+            VisualElement bar = Ui.Box("panel topbar", realmName);
             date = Ui.Text(string.Empty, "date");
             bar.Add(date);
             foreach (ResourceType type in ShownGoods)
@@ -224,7 +227,11 @@ namespace Kingdoms.UI
                     if (keyboard.bKey.wasPressedThisFrame) Toggle("Build");
                 }
             }
-            if (strategyCamera != null) strategyCamera.PointerBusy = PointerOverInterface();
+            if (strategyCamera != null)
+            {
+                strategyCamera.PointerBusy = PointerOverInterface();
+                strategyCamera.KeyboardBusy = menu.IsOpen;
+            }
             ShowBox();
             ShowHint();
             if (Time.unscaledTime < nextRefresh) return;
@@ -264,6 +271,7 @@ namespace Kingdoms.UI
             {
                 text = selection.PlacementState == PlacementResult.Allowed ? "Click to build. R turns, Shift builds several, right click cancels." : Panels.Explain(selection.PlacementState);
             }
+            else if (GameSession.Instance.MatchMessage.Length > 0) text = GameSession.Instance.MatchMessage;
             if (hint.text != text) hint.text = text;
         }
 

@@ -9,6 +9,7 @@ using Kingdoms.Dynasty;
 using Kingdoms.Economy;
 using Kingdoms.Game;
 using Kingdoms.Military;
+using Kingdoms.Multiplayer;
 using Kingdoms.Population;
 using Kingdoms.World;
 using UnityEngine;
@@ -25,7 +26,7 @@ namespace Kingdoms.UI
         public static readonly string[] Names = { "Build", "Kingdom", "Army", "Court", "Envoys", "Trade", "World" };
 
         private readonly Hud hud;
-        private int chosenRealm = 1;
+        private int chosenRealm = -1;
         private string notice = string.Empty;
 
         public Panels(Hud hud)
@@ -41,6 +42,7 @@ namespace Kingdoms.UI
 
         public string Signature(string panel)
         {
+            if (chosenRealm < 0 || chosenRealm == GameSession.Player) chosenRealm = GameSession.Player == 0 ? 1 : 0;
             string stock = string.Join(",", Enumerable.Range(0, ResourceStock.TypeCount).Select(i => Kingdom.Stored((ResourceType)i)));
             string common = $"{notice}|{Kingdom.Day}|{Kingdom.Citizens.Count}|{Kingdom.Buildings.Count}|{Kingdom.TaxRate}|{Kingdom.BuilderQuota}|{World.Army.Count}";
             string treaties = $"{World.Diplomacy.Treaties.Count}|{World.Diplomacy.Proposals.Count}|{string.Join(",", World.Diplomacy.Relations.Select(r => r.AtWar ? 1 : 0))}|{chosenRealm}";
@@ -132,10 +134,10 @@ namespace Kingdoms.UI
         {
             KingdomState kingdom = Kingdom;
             into.Add(Ui.Text("Taxes", "section"));
-            into.Add(Stepper($"{kingdom.TaxRate} gold a day from everyone", kingdom.TaxRate > 0, kingdom.TaxRate < PopulationSystem.MaxTaxRate, step => kingdom.TaxRate += step));
+            into.Add(Stepper($"{kingdom.TaxRate} gold a day from everyone", kingdom.TaxRate > 0, kingdom.TaxRate < PopulationSystem.MaxTaxRate, step => Issue(CommandType.TaxRate, kingdom.TaxRate + step)));
             into.Add(Ui.Text("Higher taxes cost happiness and loyalty.", "text muted"));
             into.Add(Ui.Text("Work", "section"));
-            into.Add(Stepper($"{kingdom.BuilderQuota} people kept free for building", kingdom.BuilderQuota > 0, kingdom.BuilderQuota < 20, step => kingdom.BuilderQuota += step));
+            into.Add(Stepper($"{kingdom.BuilderQuota} people kept free for building", kingdom.BuilderQuota > 0, kingdom.BuilderQuota < 20, step => Issue(CommandType.BuilderQuota, kingdom.BuilderQuota + step)));
             foreach (IGrouping<Occupation, Citizen> group in kingdom.Citizens.GroupBy(c => c.Occupation).OrderByDescending(g => g.Count()))
             {
                 into.Add(Ui.Box("between", Ui.Text(group.Key == Occupation.None ? "Builders and idle" : group.Key + "s", ""), Ui.Text(group.Count().ToString(), "")));
@@ -167,11 +169,7 @@ namespace Kingdoms.UI
                 string id = unit.Id;
                 if (state == RecruitResult.Recruited)
                 {
-                    card.RegisterCallback<ClickEvent>(_ => Do(() =>
-                    {
-                        Session.World.Recruit(GameSession.Player, id, out Company company);
-                        if (company != null) Selection.Instance.Companies.Replace(new[] { company.Id });
-                    }));
+                    card.RegisterCallback<ClickEvent>(_ => Do(() => Session.Issue(new Command { Type = CommandType.Recruit, Text = id })));
                 }
                 into.Add(card);
             }
@@ -221,8 +219,8 @@ namespace Kingdoms.UI
             into.Add(Ui.Text("Succession", "section"));
             into.Add(Ui.Box(
                 "row",
-                Ui.Button("Eldest child", () => Do(() => court.Law = SuccessionLaw.EldestChild), court.Law == SuccessionLaw.EldestChild ? "on" : ""),
-                Ui.Button("Ablest of the house", () => Do(() => court.Law = SuccessionLaw.Elective), court.Law == SuccessionLaw.Elective ? "on" : "")));
+                Ui.Button("Eldest child", () => Do(() => Issue(CommandType.SetLaw, (int)SuccessionLaw.EldestChild)), court.Law == SuccessionLaw.EldestChild ? "on" : ""),
+                Ui.Button("Ablest of the house", () => Do(() => Issue(CommandType.SetLaw, (int)SuccessionLaw.Elective)), court.Law == SuccessionLaw.Elective ? "on" : "")));
             List<Person> heirs = DynastySystem.Heirs(court, day);
             if (heirs.Count == 0) into.Add(Ui.Text("There is no heir. The strongest noble house would take the crown.", "text bad"));
             for (int i = 0; i < Mathf.Min(heirs.Count, 5); i += 1) into.Add(Ui.Text($"{i + 1}. {heirs[i].Name}, age {heirs[i].AgeAt(day)}. {Skills(heirs[i])}", "text"));
@@ -254,7 +252,7 @@ namespace Kingdoms.UI
             List<Person> suitable = court.People.FindAll(p => p.Alive && p.Id != court.RulerId && p.AgeAt(day) >= DynastySystem.Adult && Array.IndexOf(court.Council, p.Id) < 0);
             if (suitable.Count == 0) return;
             int Skill(Person p) => seat == Seat.Marshal ? p.War : seat == Seat.Chancellor ? p.Speech : seat == Seat.Treasurer ? p.Trade : p.Rule;
-            DynastySystem.Appoint(court, seat, suitable.OrderByDescending(Skill).ThenBy(p => p.Id).First(), day);
+            Issue(CommandType.Appoint, (int)seat, suitable.OrderByDescending(Skill).ThenBy(p => p.Id).First().Id);
         }
 
         // ---- diplomacy ---------------------------------------------------------------
@@ -270,8 +268,8 @@ namespace Kingdoms.UI
                 into.Add(Ui.Text($"{World.Find(offer.FromId).Name}: {KingdomAi.Describe(offer.Type)}{price}", "text"));
                 into.Add(Ui.Box(
                     "row",
-                    Ui.Button("Accept", () => Do(() => DiplomacySystem.Accept(diplomacy, offer, World.Day))),
-                    Ui.Button("Refuse", () => Do(() => DiplomacySystem.Refuse(diplomacy, offer)))));
+                    Ui.Button("Accept", () => Do(() => Issue(CommandType.Accept, offer.Id))),
+                    Ui.Button("Refuse", () => Do(() => Issue(CommandType.Refuse, offer.Id)))));
             }
             into.Add(Ui.Text("Kingdoms", "section"));
             VisualElement choice = Ui.Box("wrap");
@@ -297,7 +295,7 @@ namespace Kingdoms.UI
             foreach (Treaty treaty in diplomacy.Treaties.FindAll(t => t.Binds(GameSession.Player, other.Id)))
             {
                 string detail = treaty.Type == TreatyType.Tribute ? $", {(treaty.FromId == GameSession.Player ? "you pay" : "you receive")} {treaty.GoldPerDay} gold a day" : string.Empty;
-                into.Add(Ui.Box("between", Ui.Text($"{Capital(KingdomAi.Describe(treaty.Type))}{detail}", "text grow"), Ui.Button("End", () => Do(() => DiplomacySystem.Break(diplomacy, treaty, GameSession.Player, World.RealmIds())))));
+                into.Add(Ui.Box("between", Ui.Text($"{Capital(KingdomAi.Describe(treaty.Type))}{detail}", "text grow"), Ui.Button("End", () => Do(() => Issue(CommandType.BreakTreaty, (int)treaty.Type, other.Id)))));
             }
             into.Add(Ui.Text("Send an envoy", "section"));
             VisualElement buttons = Ui.Box("wrap");
@@ -307,15 +305,11 @@ namespace Kingdoms.UI
                     && !diplomacy.Proposals.Exists(p => p.Type == type && p.FromId == GameSession.Player && p.ToId == other.Id);
                 if (type == TreatyType.Peace && !war) continue;
                 TreatyType wish = type;
-                buttons.Add(Ui.Button(type == TreatyType.Tribute ? "Demand tribute" : Capital(KingdomAi.Describe(type)), () => Do(() =>
-                {
-                    DiplomacySystem.Propose(diplomacy, wish, GameSession.Player, other.Id, World.Day, wish == TreatyType.Tribute ? 4 : 0);
-                    notice = string.Empty;
-                }), "", possible));
+                buttons.Add(Ui.Button(type == TreatyType.Tribute ? "Demand tribute" : Capital(KingdomAi.Describe(type)), () => Do(() => Issue(CommandType.Propose, (int)wish, other.Id)), "", possible));
             }
             into.Add(buttons);
             into.Add(Ui.Text("Envoys return with the answer at midnight.", "text muted"));
-            if (!war) into.Add(Ui.Button($"Declare war on {other.Name}", () => Do(() => Session.World.DeclareWar(GameSession.Player, other.Id))));
+            if (!war) into.Add(Ui.Button($"Declare war on {other.Name}", () => Do(() => Issue(CommandType.DeclareWar, other.Id))));
         }
 
         private static string Opinion(int value)
@@ -343,8 +337,8 @@ namespace Kingdoms.UI
                     "card",
                     Ui.Icon("SM_RES_" + type, "goods-icon"),
                     Ui.Text($"{Name(type)}: {Kingdom.Stored(type)}", "grow"),
-                    Ui.Button($"Buy 5 ({MarketSystem.BuyPrice(type) * 5})", () => Do(() => MarketSystem.Buy(Kingdom, item, 5)), "", open && Kingdom.Gold >= MarketSystem.BuyPrice(type)),
-                    Ui.Button($"Sell 5 ({MarketSystem.SellPrice(type) * 5})", () => Do(() => MarketSystem.Sell(Kingdom, item, 5)), "", open && Kingdom.Stored(type) > 0)));
+                    Ui.Button($"Buy 5 ({MarketSystem.BuyPrice(type) * 5})", () => Do(() => Issue(CommandType.Buy, (int)item, 5)), "", open && Kingdom.Gold >= MarketSystem.BuyPrice(type)),
+                    Ui.Button($"Sell 5 ({MarketSystem.SellPrice(type) * 5})", () => Do(() => Issue(CommandType.Sell, (int)item, 5)), "", open && Kingdom.Stored(type) > 0)));
             }
         }
 
@@ -388,14 +382,11 @@ namespace Kingdoms.UI
             into.Add(Ui.Text($"{target.Kingdom.Citizens.Count} people, {World.Army.Count(e => e.Company.OwnerId == target.Id)} companies{(target.OverlordId >= 0 ? $", vassal of {World.Find(target.OverlordId).Name}" : string.Empty)}", "text"));
             List<Company> selected = Selection.Instance.SelectedCompanies().FindAll(c => World.Army.Exists(e => e.Company == c && e.TravelHours == 0));
             int hours = Eldoria.TravelHours(Session.Realm.Region, target.Region);
-            into.Add(Ui.Button($"Send {selected.Count} selected companies ({hours} hours)", () => Do(() =>
-            {
-                foreach (Company company in selected) Session.World.March(company, target.Region);
-            }), "", selected.Count > 0));
+            into.Add(Ui.Button($"Send {selected.Count} selected companies ({hours} hours)", () => Do(() => Session.Issue(new Command { Type = CommandType.March, A = (int)target.Region, Companies = selected.Select(c => c.Id).ToArray() })), "", selected.Count > 0));
             List<ArmyEntry> abroad = World.Army.FindAll(e => e.Company.OwnerId == GameSession.Player && e.Region != Session.Realm.Region && e.TravelHours == 0);
             into.Add(Ui.Button($"Call {abroad.Count} companies home", () => Do(() =>
             {
-                foreach (ArmyEntry entry in abroad) Session.World.March(entry.Company, Session.Realm.Region);
+                foreach (IGrouping<RegionId, ArmyEntry> group in abroad.GroupBy(e => e.Region)) Session.Issue(new Command { Type = CommandType.March, A = (int)Session.Realm.Region, Companies = group.Select(e => e.Company.Id).ToArray() });
             }), "", abroad.Count > 0));
             into.Add(Ui.Text("Select companies on the map first. A land without defenders submits after two days of occupation.", "text muted"));
         }
@@ -454,7 +445,6 @@ namespace Kingdoms.UI
 
         private void Companies(VisualElement into, List<Company> companies)
         {
-            BattleSystem battle = Session.World.Battle(Session.Realm.Region);
             into.Add(Ui.Text(companies.Count == 1 ? companies[0].Definition.DisplayName : $"{companies.Count} companies", "title"));
             VisualElement list = Ui.Box("wrap");
             foreach (Company company in companies)
@@ -471,16 +461,13 @@ namespace Kingdoms.UI
                 Formation wish = formation;
                 formations.Add(Ui.Button(FormationName(formation), () => Do(() => Selection.Instance.SetFormation(wish)), companies.All(c => c.Formation == formation) ? "on" : ""));
             }
-            formations.Add(Ui.Button("Stop", () => Do(() => companies.ForEach(battle.OrderStop))));
+            formations.Add(Ui.Button("Stop", () => Do(() => Selection.Instance.Command(CommandType.Stop))));
             formations.Add(Ui.Button("Retreat", () => Do(() =>
             {
                 Building store = Kingdom.Buildings.Find(b => b.IsWarehouse);
-                foreach (Company company in companies) battle.OrderRetreat(company, store == null ? new Point(0, 0) : new Point(store.X, store.Z + 12));
+                Selection.Instance.Command(CommandType.Retreat, 0, store?.X ?? 0, store == null ? 0 : store.Z + 12);
             })));
-            formations.Add(Ui.Button("Disband", () => Do(() =>
-            {
-                foreach (Company company in companies) Session.World.Disband(company);
-            })));
+            formations.Add(Ui.Button("Disband", () => Do(() => Selection.Instance.Command(CommandType.Disband))));
             into.Add(formations);
             into.Add(Ui.Text("Right click moves, right click on an enemy attacks, Ctrl and right click advances fighting.", "muted"));
         }
@@ -517,12 +504,17 @@ namespace Kingdoms.UI
             if (definition.UpgradeTo != null)
             {
                 BuildingDefinition next = Session.Catalog.Get(definition.UpgradeTo);
-                actions.Add(Ui.Button($"Extend to {next.DisplayName.ToLowerInvariant()}", () => Do(() => ConstructionSystem.StartUpgrade(Kingdom, Session.Catalog, building)), "", next.Cost.All(c => Kingdom.Stored(c.Type) >= c.Amount)));
+                actions.Add(Ui.Button($"Extend to {next.DisplayName.ToLowerInvariant()}", () => Do(() => Issue(CommandType.Upgrade, building.Id)), "", next.Cost.All(c => Kingdom.Stored(c.Type) >= c.Amount)));
                 actions.Add(Ui.Cost(next.Cost));
             }
-            if (building.Health < definition.MaxHealth) actions.Add(Ui.Button(building.RepairOrdered ? "Repair ordered" : "Repair", () => Do(() => building.RepairOrdered = true), "", !building.RepairOrdered));
-            if (!building.IsWarehouse) actions.Add(Ui.Button("Tear down", () => Do(() => Session.World.Demolish(GameSession.Player, building.Id))));
+            if (building.Health < definition.MaxHealth) actions.Add(Ui.Button(building.RepairOrdered ? "Repair ordered" : "Repair", () => Do(() => Issue(CommandType.Repair, building.Id)), "", !building.RepairOrdered));
+            if (!building.IsWarehouse) actions.Add(Ui.Button("Tear down", () => Do(() => Issue(CommandType.Demolish, building.Id))));
             into.Add(actions);
+        }
+
+        private static void Issue(CommandType type, int a = 0, int b = 0)
+        {
+            Session.Issue(new Command { Type = type, A = a, B = b });
         }
 
         private void Do(Action action)

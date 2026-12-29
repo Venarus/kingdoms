@@ -11,10 +11,11 @@ namespace Kingdoms.UI
 
         private readonly Hud hud;
         private readonly StrategyCamera view;
-        private readonly VisualElement panel;
         private readonly Label message;
         private readonly Button load;
         private readonly Label quality;
+        private readonly TextField name;
+        private readonly TextField address;
 
         public Menu(Hud hud, StrategyCamera view)
         {
@@ -32,13 +33,17 @@ namespace Kingdoms.UI
             edge.value = PlayerPrefs.GetInt("edge-scroll", 1) == 1;
             var full = new Toggle("Full screen") { value = Screen.fullScreen };
             full.RegisterValueChangedCallback(e => Screen.fullScreen = e.newValue);
-            panel = Ui.Box(
+            VisualElement panel = Ui.Box(
                 "panel menu",
                 Ui.Text("Kingdoms", "title"),
                 Ui.Button("Continue", hud.ToggleMenu),
                 Ui.Button("Save campaign", Save),
                 load,
                 Ui.Button("New campaign", StartNew),
+                Ui.Text("Play with others", "section"),
+                name = new TextField("Your name") { value = PlayerPrefs.GetString("player-name", "Ruler"), maxLength = 24 },
+                address = new TextField("Address of the host") { value = PlayerPrefs.GetString("match-address", "127.0.0.1"), maxLength = 64 },
+                Ui.Box("row", Ui.Button("Host for 2", () => Host(2)), Ui.Button("Host for 4", () => Host(4)), Ui.Button("Join", Join)),
                 Ui.Text("Settings", "section"),
                 Ui.Box("between", quality, Ui.Box("row", Ui.Button("Lower", () => ChangeQuality(-1)), Ui.Button("Higher", () => ChangeQuality(1)))),
                 edge,
@@ -103,6 +108,35 @@ namespace Kingdoms.UI
         {
             GameSession.Instance.StartNew(System.Environment.TickCount & 0x7fffffff);
             hud.ToggleMenu();
+        }
+
+        private void Host(int players)
+        {
+            PlayerPrefs.SetString("player-name", name.value);
+            try
+            {
+                GameSession.Instance.Host(name.value, players);
+                Finish($"Others can join at port {GameSession.DefaultPort}.");
+            }
+            catch (System.Net.Sockets.SocketException error)
+            {
+                message.text = $"The match could not be opened: {error.Message}";
+            }
+        }
+
+        private void Join()
+        {
+            PlayerPrefs.SetString("player-name", name.value);
+            PlayerPrefs.SetString("match-address", address.value);
+            GameSession.Instance.Join(address.value.Trim(), GameSession.DefaultPort, name.value);
+            Finish(string.Empty);
+        }
+
+        private void Finish(string text)
+        {
+            string problem = GameSession.Instance.MatchMessage;
+            message.text = problem.Length > 0 && !GameSession.Instance.InMatch ? problem : text;
+            if (GameSession.Instance.InMatch) hud.ToggleMenu();
         }
 
         private void ChangeQuality(int step)

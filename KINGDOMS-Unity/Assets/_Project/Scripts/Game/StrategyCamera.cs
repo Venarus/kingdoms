@@ -36,7 +36,21 @@ namespace Kingdoms.Game
             Vector2 centre = session.Library.villageCentre;
             Rig.JumpTo(centre.x, centre.y, 205, 95);
             ground = (float)session.Terrain.HeightAt(centre.x, centre.y);
+            session.WorldChanged += ShowKingdom;
             Apply();
+        }
+
+        private void OnDestroy()
+        {
+            if (GameSession.Instance != null) GameSession.Instance.WorldChanged -= ShowKingdom;
+        }
+
+        // A player in another region starts at the own warehouse.
+        private void ShowKingdom()
+        {
+            GameSession session = GameSession.Instance;
+            Core.Building store = session.Kingdom.Buildings.Find(b => b.IsWarehouse);
+            if (session.Region != World.RegionId.Aurenhold && store != null) Focus(session.OnGround(store.X, store.Z), 95);
         }
 
         private void LateUpdate()

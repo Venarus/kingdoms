@@ -93,7 +93,7 @@ namespace Kingdoms.Game
             float dt = Time.deltaTime * session.TimeScale;
             clock += dt;
             var alive = new HashSet<int>();
-            foreach (Company company in session.World.CompaniesIn(RegionId.Aurenhold))
+            foreach (Company company in session.World.CompaniesIn(GameSession.Instance.Region))
             {
                 alive.Add(company.Id);
                 if (!views.TryGetValue(company.Id, out View view))
@@ -169,7 +169,7 @@ namespace Kingdoms.Game
             if (clock < view.NextVolley) return;
             view.NextVolley = clock + 2.2f;
             Company target = null;
-            foreach (Company other in session.World.CompaniesIn(RegionId.Aurenhold))
+            foreach (Company other in session.World.CompaniesIn(GameSession.Instance.Region))
             {
                 if (!session.World.State.Diplomacy.AtWar(view.Company.OwnerId, other.OwnerId)) continue;
                 if (target == null || view.Company.Position.DistanceTo(other.Position) < view.Company.Position.DistanceTo(target.Position)) target = other;

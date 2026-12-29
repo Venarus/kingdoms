@@ -24,8 +24,11 @@ function compile(name, sources, references) {
   return target;
 }
 
-const simulation = ['Core', 'Economy', 'Population', 'Construction', 'Kingdom', 'Military', 'Diplomacy', 'Dynasty', 'World', 'AI', 'SaveSystem', 'Presentation'].flatMap((f) => list(path.join(scripts, f), '.cs'));
+const simulation = ['Core', 'Economy', 'Population', 'Construction', 'Kingdom', 'Military', 'Diplomacy', 'Dynasty', 'World', 'AI', 'SaveSystem', 'Presentation', 'Multiplayer'].flatMap((f) => list(path.join(scripts, f), '.cs'));
 const sim = compile('Simulation', simulation, engine);
 const input = compile('InputStub', [path.join(here, 'InputSystemStub.cs')], engine);
 const game = compile('Game', list(path.join(scripts, 'Game'), '.cs'), [...engine, sim, input]);
-compile('UI', list(path.join(scripts, 'UI'), '.cs'), [...engine, sim, input, game]);
+const ui = compile('UI', list(path.join(scripts, 'UI'), '.cs'), [...engine, sim, input, game]);
+const urp = compile('UrpStub', [path.join(here, 'UrpStub.cs')], engine);
+const editor = list(path.join(data, 'Managed/UnityEngine'), '.dll').filter((f) => /UnityEditor[.A-Za-z]*\.dll$/.test(f));
+compile('Editor', list(path.join(scripts, 'Editor'), '.cs'), [...engine, ...editor, sim, input, game, ui, urp]);

@@ -94,7 +94,12 @@ namespace Kingdoms.Editor
             Light sun = CreateSun();
             Camera view = CreateCamera();
             CreateVolume();
-            if (playable) CreateGame(library, view, sun, new[] { trees, grass });
+            if (playable)
+            {
+                CreateGame(library, view, sun, new[] { trees, grass });
+                var meadow = AssetDatabase.LoadAssetAtPath<Material>(AssetPipeline.MaterialFolder + "M_GrassFar.mat");
+                new GameObject("Region").AddComponent<RegionLand>().Configure(new[] { land, scenery, trees.gameObject, grass.gameObject }, meadow);
+            }
             else PlaceShowcaseCamera(view);
             RenderSettings.ambientMode = AmbientMode.Trilight;
             RenderSettings.fog = true;
@@ -225,7 +230,7 @@ namespace Kingdoms.Editor
             library.playerStart = FindStart(library);
             var game = new GameObject("Game");
             game.AddComponent<GameSession>().Configure(library);
-            game.AddComponent<Selection>();
+            game.AddComponent<Game.Selection>();
             new GameObject("Buildings").AddComponent<BuildingViews>().Configure(fields);
             new GameObject("Citizens").AddComponent<CitizenViews>();
             new GameObject("Companies").AddComponent<CompanyViews>();

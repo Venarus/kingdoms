@@ -154,7 +154,7 @@ namespace Kingdoms.Game
             walker.Goal = goal;
             walker.Path.Clear();
             Vector3 from = walker.Model.transform.position;
-            List<Point> route = session.World.Paths(RegionId.Aurenhold).Find(new Point(from.x, from.z), new Point(target.x, target.z));
+            List<Point> route = session.World.Paths(GameSession.Instance.Region).Find(new Point(from.x, from.z), new Point(target.x, target.z));
             if (route == null) return;
             foreach (Point corner in route) walker.Path.Add(session.OnGround(corner.X, corner.Z));
         }

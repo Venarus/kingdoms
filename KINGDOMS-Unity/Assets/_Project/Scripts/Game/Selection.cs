@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using Kingdoms.Construction;
 using Kingdoms.Core;
 using Kingdoms.Military;
+using Kingdoms.Multiplayer;
 using Kingdoms.Presentation;
 using Kingdoms.World;
 using UnityEngine;
@@ -74,7 +75,7 @@ namespace Kingdoms.Game
         public void SetFormation(Formation formation)
         {
             Formation = formation;
-            foreach (Company company in SelectedCompanies()) company.Formation = formation;
+            Command(CommandType.SetFormation, (int)formation);
         }
 
         public List<Company> SelectedCompanies()
@@ -86,6 +87,15 @@ namespace Kingdoms.Game
                 if (company != null) list.Add(company);
             }
             return list;
+        }
+
+        /// <summary>Gives one order to all selected companies.</summary>
+        public void Command(CommandType type, int a = 0, double x = 0, double z = 0)
+        {
+            var ids = new List<int>(Companies.Ids);
+            if (ids.Count == 0) return;
+            if (ids.Count > Multiplayer.Command.MaxCompanies) ids.RemoveRange(Multiplayer.Command.MaxCompanies, ids.Count - Multiplayer.Command.MaxCompanies);
+            GameSession.Instance.Issue(new Command { Type = type, A = a, X = x, Z = z, Companies = ids.ToArray() });
         }
 
         public bool TryGetGround(Vector2 screen, out Vector3 point)
@@ -176,7 +186,7 @@ namespace Kingdoms.Game
             foreach (Renderer item in ghost.GetComponentsInChildren<Renderer>()) item.SetPropertyBlock(ghostColor);
             if (!mouse.leftButton.wasPressedThisFrame || PlacementState != PlacementResult.Allowed) return;
             string id = Placing;
-            session.Place(id, ghostPoint.x, ghostPoint.z, turned);
+            session.Issue(new Command { Type = CommandType.Place, Text = id, X = ghostPoint.x, Z = ghostPoint.z, A = turned ? 1 : 0 });
             // Shift keeps placing the same building.
             if (keyboard == null || !keyboard.shiftKey.isPressed) CancelPlacing();
         }
@@ -205,7 +215,7 @@ namespace Kingdoms.Game
         private void SelectBox(Rect box, bool add)
         {
             var found = new List<int>(add ? Companies.Ids : new int[0]);
-            foreach (Company company in GameSession.Instance.World.CompaniesIn(RegionId.Aurenhold))
+            foreach (Company company in GameSession.Instance.World.CompaniesIn(GameSession.Instance.Region))
             {
                 if (company.OwnerId != GameSession.Player) continue;
                 Vector3 screen = Camera.main.WorldToScreenPoint(GameSession.Instance.OnGround(company.Position.X, company.Position.Z) + Vector3.up);
@@ -234,15 +244,14 @@ namespace Kingdoms.Game
             List<Company> group = SelectedCompanies();
             if (group.Count == 0) return;
             WorldSimulation world = GameSession.Instance.World;
-            BattleSystem battle = world.Battle(RegionId.Aurenhold);
             Company target = CompanyAt(pointer);
             if (target != null && world.State.Diplomacy.AtWar(GameSession.Player, target.OwnerId))
             {
-                foreach (Company company in group) battle.OrderAttack(company, target);
+                Command(CommandType.Attack, target.Id);
                 return;
             }
             bool attackMove = Keyboard.current != null && Keyboard.current.ctrlKey.isPressed;
-            if (TryGetGround(pointer, out Vector3 point)) battle.OrderGroupMove(group, new Point(point.x, point.z), attackMove);
+            if (TryGetGround(pointer, out Vector3 point)) Command(attackMove ? CommandType.AttackMove : CommandType.Move, 0, point.x, point.z);
         }
 
         /// <summary>Company whose centre is closest to the pointer, within reach of a finger.</summary>
@@ -250,7 +259,7 @@ namespace Kingdoms.Game
         {
             Company best = null;
             float nearest = 46;
-            foreach (Company company in GameSession.Instance.World.CompaniesIn(RegionId.Aurenhold))
+            foreach (Company company in GameSession.Instance.World.CompaniesIn(GameSession.Instance.Region))
             {
                 Vector3 screen = Camera.main.WorldToScreenPoint(GameSession.Instance.OnGround(company.Position.X, company.Position.Z) + Vector3.up);
                 float distance = (new Vector2(screen.x, screen.y) - pointer).magnitude;
