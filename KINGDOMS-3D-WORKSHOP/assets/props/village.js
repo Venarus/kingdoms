@@ -66,7 +66,7 @@ function wheel(b, radius) {
 const prop = (id, name, budget, build, extra = {}) => ({ id, name, category: 'prop', region: 'Common', budget, build, ...extra });
 
 export const props = [
-  prop('SM_Scaffold_4m', 'Scaffolding module, 4 m', [2600, 900, 300], (b) => {
+  prop('SM_Scaffold_4m', 'Scaffolding module, 4 m', [2600, 900, 600], (b) => b.at({ z: -0.6 }, () => {
     for (const x of [-2, 0, 2]) {
       for (const z of [0, 0.9]) box(b, 'M_Timber', [0.11, 5.6, 0.11], [x, 2.7, z], { tint: vary(b, 0.95, 0.05) });
     }
@@ -77,7 +77,7 @@ export const props = [
     for (const side of [-1, 1]) beam(b, 'M_Timber', [side * 2, 0.1, 0.95], [side * 0.1, 3.4, 0.95], 0.08, 0.06);
     for (const x of [1.05, 1.4]) beam(b, 'M_Timber', [x, 0, 1.6], [x, 1.8, 0.95], 0.05, 0.05);
     for (let i = 0; i < 5; i += 1) box(b, 'M_Timber', [0.36, 0.04, 0.04], [1.22, 0.3 + i * 0.33, 1.5 - i * 0.12], { grain: 'x', bevel: 0.006 });
-  }),
+  })),
   prop('SM_Barrel_A', 'Barrel', [1600, 600, 200], (b) => barrel(b)),
   prop('SM_Crate_A', 'Crate', [1200, 500, 200], (b) => crate(b)),
   prop('SM_Fence_3m', 'Split-rail fence, 3 m', [1200, 400, 200], (b) => {

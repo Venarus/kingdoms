@@ -36,6 +36,7 @@ namespace Kingdoms.Construction
                     double px = x + halfX * i / 2;
                     double pz = z + halfZ * k / 2;
                     if (terrain.IsWater(px, pz)) return PlacementResult.InWater;
+                    if (terrain.IsBlocked(px, pz)) return PlacementResult.Blocked;
                     double height = terrain.HeightAt(px, pz);
                     low = Math.Min(low, height);
                     high = Math.Max(high, height);

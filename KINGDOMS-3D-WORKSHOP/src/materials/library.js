@@ -42,6 +42,7 @@ export const MATERIALS = {
   M_WarmLight: { tile: 1, color: [0.5, 0.28, 0.1], roughness: 0.6, metallic: 0, emissive: [0.55, 0.23, 0.06] },
   M_Dark: { tile: 1, color: [0.012, 0.011, 0.01], roughness: 1, metallic: 0 },
   M_Water: { tile: 1, color: [0.045, 0.12, 0.125], roughness: 0.08, metallic: 0 },
+  M_Aether: { tile: 1, color: [0.08, 0.5, 0.62], roughness: 0.12, metallic: 0.1, emissive: [0.03, 0.42, 0.55] },
   M_Gold: { tile: 1, color: [0.83, 0.58, 0.2], roughness: 0.34, metallic: 1 },
 };
 

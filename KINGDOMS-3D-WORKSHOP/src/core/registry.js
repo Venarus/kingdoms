@@ -5,13 +5,14 @@ import { workplaces } from '../../assets/buildings/aurenhold_work.js';
 import { armies, citizens } from '../../assets/characters/people.js';
 import { environment } from '../../assets/environment/milestone_terrain.js';
 import { siege } from '../../assets/military/siege.js';
+import { resources } from '../../assets/props/resources.js';
 import { props } from '../../assets/props/village.js';
 import { vegetation } from '../../assets/vegetation/temperate.js';
 import { FigureBuilder } from '../geometry/character.js';
 import { MeshBuilder } from './MeshBuilder.js';
 
 export const LOD_COUNT = 3;
-export const ASSETS = [...castles, ...castleParts, ...buildings, ...workplaces, ...props, ...citizens, ...armies, ...siege, ...vegetation, ...environment];
+export const ASSETS = [...castles, ...castleParts, ...buildings, ...workplaces, ...props, ...resources, ...citizens, ...armies, ...siege, ...vegetation, ...environment];
 
 const byId = new Map(ASSETS.map((asset) => [asset.id, asset]));
 

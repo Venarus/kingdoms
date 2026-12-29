@@ -48,7 +48,7 @@ namespace Kingdoms.Core
                     double e = cell / 2;
                     double dx = Math.Abs(terrain.HeightAt(p.X + e, p.Z) - terrain.HeightAt(p.X - e, p.Z)) / cell;
                     double dz = Math.Abs(terrain.HeightAt(p.X, p.Z + e) - terrain.HeightAt(p.X, p.Z - e)) / cell;
-                    ground[j * size + i] = !terrain.IsWater(p.X, p.Z) && Math.Sqrt(dx * dx + dz * dz) <= MaxSlope;
+                    ground[j * size + i] = !terrain.IsWater(p.X, p.Z) && !terrain.IsBlocked(p.X, p.Z) && Math.Sqrt(dx * dx + dz * dz) <= MaxSlope;
                 }
             }
         }

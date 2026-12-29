@@ -32,7 +32,7 @@ Files: `exports/glb/<id>.glb`, shared textures in `exports/textures`.
 | `SM_AUR_Barracks_A` | Barracks | building | 14.4 x 11.6 x 9.2 | 25684 / 3940 / 1100 | 13 | pass |
 | `SM_AUR_Stable_A` | Stable | building | 11.8 x 5.4 x 6.1 | 11166 / 1070 / 568 | 7 | pass |
 | `SM_AUR_ArcheryRange_A` | Archery range | building | 9.1 x 3.2 x 7.0 | 3246 / 658 / 504 | 4 | pass |
-| `SM_Scaffold_4m` | Scaffolding module, 4 m | prop | 4.6 x 5.5 x 1.7 | 1100 / 300 / 300 | 2 | FAIL |
+| `SM_Scaffold_4m` | Scaffolding module, 4 m | prop | 4.6 x 5.5 x 1.7 | 1100 / 300 / 300 | 2 | pass |
 | `SM_Barrel_A` | Barrel | prop | 0.7 x 0.9 x 0.7 | 518 / 296 / 78 | 2 | pass |
 | `SM_Crate_A` | Crate | prop | 0.8 x 0.8 x 0.8 | 540 / 156 / 12 | 2 | pass |
 | `SM_Fence_3m` | Split-rail fence, 3 m | prop | 3.2 x 1.1 x 0.2 | 220 / 60 / 60 | 1 | pass |
@@ -44,6 +44,17 @@ Files: `exports/glb/<id>.glb`, shared textures in `exports/textures`.
 | `SM_WheatField_6m` | Wheat plot, 6 x 6 m | prop | 6.3 x 1.3 x 6.1 | 270 / 122 / 58 | 2 | pass |
 | `SM_Furrows_6m` | Ploughed plot with cabbages, 6 x 6 m | prop | 6.0 x 0.5 x 6.1 | 512 / 344 / 32 | 2 | pass |
 | `SM_Bridge_Stone_A` | Stone bridge, two arches | prop | 13.2 x 2.4 x 4.9 | 2366 / 486 / 462 | 3 | pass |
+| `SM_RES_Wood` | Wood | resource | 0.8 x 0.5 x 0.9 | 200 / 200 / 200 | 2 | pass |
+| `SM_RES_Stone` | Stone | resource | 0.9 x 0.6 x 0.4 | 132 / 36 / 36 | 1 | pass |
+| `SM_RES_IronOre` | Iron ore | resource | 0.8 x 0.5 x 0.6 | 176 / 48 / 48 | 1 | pass |
+| `SM_RES_IronIngot` | Iron ingots | resource | 0.6 x 0.3 x 0.7 | 36 / 36 / 36 | 1 | FAIL |
+| `SM_RES_Tools` | Tools | resource | 0.7 x 0.6 x 0.6 | 176 / 48 / 48 | 3 | pass |
+| `SM_RES_Wheat` | Wheat | resource | 0.6 x 0.9 x 0.7 | 196 / 196 / 196 | 2 | pass |
+| `SM_RES_Flour` | Flour | resource | 0.6 x 0.7 x 0.6 | 308 / 308 / 308 | 2 | pass |
+| `SM_RES_Bread` | Bread | resource | 0.6 x 0.4 x 0.7 | 432 / 432 / 432 | 1 | pass |
+| `SM_RES_Cloth` | Cloth | resource | 0.6 x 0.5 x 0.5 | 132 / 36 / 36 | 1 | pass |
+| `SM_RES_Gold` | Gold | resource | 0.7 x 0.4 x 0.7 | 2304 / 1344 / 768 | 1 | pass |
+| `SM_RES_AetherCrystal` | Aether crystals | resource | 0.7 x 0.8 x 0.4 | 164 / 132 / 132 | 2 | pass |
 | `SM_CHR_Peasant_M_A` | Peasant | character | 0.6 x 1.8 x 0.4 | 1436 | 5 | pass |
 | `SM_CHR_Peasant_F_A` | Peasant woman | character | 0.6 x 1.7 x 0.4 | 1432 | 5 | pass |
 | `SM_CHR_Farmer_A` | Farmer | character | 0.7 x 1.8 x 1.5 | 1540 | 7 | pass |

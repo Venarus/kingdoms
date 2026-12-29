@@ -148,6 +148,25 @@ namespace Kingdoms.Tests.EditMode
         }
 
         [Test]
+        public void MapTerrainKnowsWaterBridgesAndLandmarks()
+        {
+            // 4 x 4 cells of 10 m: a trench of -3 m in the middle column.
+            var heights = new float[25];
+            for (int j = 0; j < 5; j += 1) heights[j * 5 + 2] = -3;
+            var map = new MapTerrain(heights, 4, 40, -1);
+            Assert.AreEqual(-1.5, map.GroundAt(-5, 3), 1e-6);
+            Assert.IsTrue(map.IsWater(0, 0));
+            Assert.IsFalse(map.IsWater(-15, 0));
+            map.Bridges.Add(new GroundRect(0, 5, 24, 4, 0));
+            Assert.IsFalse(map.IsWater(0, 5));
+            Assert.AreEqual(1.6, map.HeightAt(0, 5), 1e-6);
+            Assert.IsTrue(map.IsWater(0, 9));
+            map.Landmarks.Add(new GroundRect(-14, -10, 10, 2, System.Math.PI / 2));
+            Assert.IsTrue(map.IsBlocked(-14, -6));
+            Assert.IsFalse(map.IsBlocked(-10, -10));
+        }
+
+        [Test]
         public void RegionsAreConnected()
         {
             Assert.AreEqual(30, Eldoria.TravelHours(RegionId.Aurenhold, RegionId.Varkhen));

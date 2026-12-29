@@ -12,6 +12,8 @@ namespace Kingdoms.Tests.EditMode
         public double HeightAt(double x, double z) => z < -60 ? (-60 - z) * 0.8 : 0;
 
         public bool IsWater(double x, double z) => x > 80;
+
+        public bool IsBlocked(double x, double z) => false;
     }
 
     internal static class TestWorld

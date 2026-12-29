@@ -250,5 +250,8 @@ namespace Kingdoms.Core
         double HeightAt(double x, double z);
 
         bool IsWater(double x, double z);
+
+        /// <summary>True where the castle, landmarks or other fixed objects stand.</summary>
+        bool IsBlocked(double x, double z);
     }
 }

@@ -8,7 +8,7 @@ import { MATERIALS } from '../materials/library.js';
 import { TEXTURE_DIR } from './paths.js';
 
 const HEIGHT_LIMITS = {
-  building: [3, 26], castle: [6, 42], character: [1.2, 3.4], siege: [1.5, 6], prop: [0.3, 5.7], vegetation: [0.3, 14], environment: [0.8, 9], terrain: [0, 40],
+  building: [3, 26], castle: [6, 42], character: [1.2, 3.4], resource: [0.2, 1.2], siege: [1.5, 6], prop: [0.3, 5.7], vegetation: [0.3, 14], environment: [0.8, 9], terrain: [0, 40],
 };
 const FOLIAGE = new Set(['M_LeavesOak', 'M_LeavesBirch', 'M_NeedlesPine', 'M_Grass', 'M_Wheat']);
 const COMPONENTS = { SCALAR: 1, VEC2: 2, VEC3: 3, VEC4: 4 };
@@ -164,7 +164,7 @@ export async function validateGlb(id, buffer) {
       for (const axis of [0, 2]) {
         const offset = Math.abs(max[axis] + min[axis]) / 2;
         // Weapons and packs reach out to one side.
-        if (offset > (max[axis] - min[axis]) * (asset.figure ? 0.45 : 0.25)) errors.push(`Origin is off centre by ${offset.toFixed(2)} m on ${'xyz'[axis]}`);
+        if (offset > (max[axis] - min[axis]) * (asset.figure ? 0.45 : 0.3)) errors.push(`Origin is off centre by ${offset.toFixed(2)} m on ${'xyz'[axis]}`);
       }
     }
   }

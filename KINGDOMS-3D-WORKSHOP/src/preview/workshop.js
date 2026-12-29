@@ -8,7 +8,7 @@ import { loadingTextures, previewMaterial, syncMaterial } from './materials.js';
 
 const $ = (id) => document.getElementById(id);
 const view = $('view');
-const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
 renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFShadowMap;
@@ -131,7 +131,7 @@ function show(id, lod, { frame = false } = {}) {
   if (flags.collision) overlay.add(collisionBoxes(id));
   if (flags.bounds) overlay.add(new THREE.Box3Helper(bounds, 0xd8ad62));
   figure.position.set(bounds.max.x + 0.8, 0, bounds.max.z * 0.6);
-  floor.visible = asset.category !== 'terrain';
+  floor.visible = asset.category !== 'terrain' && !window.workshop?.icons;
   if (frame) {
     const radius = Math.max(size.length() / 2, 0.8);
     lighting.setShadowSpan(Math.ceil(radius * 1.25));
@@ -351,6 +351,21 @@ renderer.setAnimationLoop((now) => {
   if (frames === 5) window.workshopReady = true;
 });
 window.workshop = {
+  // Square transparent pictures without floor and sky.
+  iconMode(size) {
+    Object.assign(flags, { grid: false, figure: false });
+    grid.visible = false;
+    figure.visible = false;
+    lighting.dome.visible = false;
+    renderer.setClearColor(0, 0);
+    renderer.setPixelRatio(1);
+    renderer.setSize(size, size);
+    camera.aspect = 1;
+    camera.fov = 26;
+    camera.updateProjectionMatrix();
+    window.removeEventListener('resize', resize);
+    this.icons = true;
+  },
   show, camera, controls, renderer, state, play, frozen: false,
   // Shows one moment of a clip, for contact sheets.
   pose(name, t) {
