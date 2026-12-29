@@ -23,6 +23,16 @@ Files: `exports/glb/<id>.glb`, shared textures in `exports/textures`.
 | `SM_AUR_Barn_A` | Timber barn | building | 12.9 x 8.1 x 9.3 | 6184 / 1040 / 410 | 6 | pass |
 | `SM_AUR_Chapel_A` | Village chapel with spire | building | 8.4 x 20.8 x 15.2 | 32738 / 4772 / 960 | 11 | pass |
 | `SM_AUR_Windmill_A` | Tower windmill | building | 11.3 x 15.5 x 7.4 | 10920 / 2822 / 666 | 10 | pass |
+| `SM_AUR_Warehouse_A` | Warehouse with hoist | building | 12.4 x 9.9 x 9.9 | 25330 / 4168 / 1098 | 12 | pass |
+| `SM_AUR_Bakery_A` | Bakery with stone oven | building | 9.0 x 9.5 x 7.7 | 23001 / 3934 / 965 | 12 | pass |
+| `SM_AUR_Woodcutter_A` | Woodcutter yard | building | 7.8 x 5.5 x 6.6 | 9385 / 3154 / 772 | 10 | pass |
+| `SM_AUR_Quarry_A` | Quarry with treadwheel crane | building | 9.3 x 5.4 x 8.0 | 7216 / 1932 / 672 | 5 | pass |
+| `SM_AUR_IronMine_A` | Iron mine adit | building | 10.7 x 5.6 x 9.0 | 7614 / 2058 / 798 | 6 | pass |
+| `SM_AUR_Smelter_A` | Smelting furnace | building | 7.3 x 4.9 x 5.6 | 4139 / 1539 / 419 | 9 | pass |
+| `SM_AUR_Barracks_A` | Barracks | building | 14.4 x 11.6 x 9.2 | 25684 / 3940 / 1100 | 13 | pass |
+| `SM_AUR_Stable_A` | Stable | building | 11.8 x 5.4 x 6.1 | 11166 / 1070 / 568 | 7 | pass |
+| `SM_AUR_ArcheryRange_A` | Archery range | building | 9.1 x 3.2 x 7.0 | 3246 / 658 / 504 | 4 | pass |
+| `SM_Scaffold_4m` | Scaffolding module, 4 m | prop | 4.6 x 5.5 x 1.7 | 1100 / 300 / 300 | 2 | FAIL |
 | `SM_Barrel_A` | Barrel | prop | 0.7 x 0.9 x 0.7 | 518 / 296 / 78 | 2 | pass |
 | `SM_Crate_A` | Crate | prop | 0.8 x 0.8 x 0.8 | 540 / 156 / 12 | 2 | pass |
 | `SM_Fence_3m` | Split-rail fence, 3 m | prop | 3.2 x 1.1 x 0.2 | 220 / 60 / 60 | 1 | pass |
@@ -34,6 +44,41 @@ Files: `exports/glb/<id>.glb`, shared textures in `exports/textures`.
 | `SM_WheatField_6m` | Wheat plot, 6 x 6 m | prop | 6.3 x 1.3 x 6.1 | 270 / 122 / 58 | 2 | pass |
 | `SM_Furrows_6m` | Ploughed plot with cabbages, 6 x 6 m | prop | 6.0 x 0.5 x 6.1 | 512 / 344 / 32 | 2 | pass |
 | `SM_Bridge_Stone_A` | Stone bridge, two arches | prop | 13.2 x 2.4 x 4.9 | 2366 / 486 / 462 | 3 | pass |
+| `SM_CHR_Peasant_M_A` | Peasant | character | 0.6 x 1.8 x 0.4 | 1436 | 5 | pass |
+| `SM_CHR_Peasant_F_A` | Peasant woman | character | 0.6 x 1.7 x 0.4 | 1432 | 5 | pass |
+| `SM_CHR_Farmer_A` | Farmer | character | 0.7 x 1.8 x 1.5 | 1540 | 7 | pass |
+| `SM_CHR_Smith_A` | Craftsman | character | 0.6 x 1.8 x 0.6 | 1624 | 6 | pass |
+| `SM_CHR_Woodcutter_A` | Woodcutter | character | 0.6 x 1.8 x 0.9 | 1584 | 6 | pass |
+| `SM_CHR_Miner_A` | Miner | character | 0.6 x 1.8 x 1.5 | 1604 | 6 | pass |
+| `SM_CHR_Carrier_A` | Carrier | character | 0.6 x 1.8 x 0.6 | 1476 | 5 | pass |
+| `SM_CHR_Noble_A` | Noble | character | 0.6 x 1.8 x 0.5 | 1572 | 6 | pass |
+| `SM_AUR_Unit_Infantry` | Aurenhold infantry | character | 0.7 x 1.9 x 1.3 | 2080 | 9 | pass |
+| `SM_AUR_Unit_Heavy` | Aurenhold heavy infantry | character | 0.7 x 1.9 x 1.8 | 2204 | 9 | pass |
+| `SM_AUR_Unit_Spearman` | Aurenhold spearman | character | 0.7 x 1.8 x 2.6 | 1832 | 10 | pass |
+| `SM_AUR_Unit_Archer` | Aurenhold archer | character | 0.6 x 1.8 x 1.6 | 1970 | 6 | pass |
+| `SM_AUR_Unit_Cavalry` | Aurenhold horseman | character | 0.7 x 2.6 x 2.6 | 3920 | 11 | pass |
+| `SM_VAR_Unit_Infantry` | Varkhen infantry | character | 0.7 x 1.8 x 1.3 | 2096 | 9 | pass |
+| `SM_VAR_Unit_Heavy` | Varkhen heavy infantry | character | 0.7 x 1.8 x 1.8 | 2316 | 9 | pass |
+| `SM_VAR_Unit_Spearman` | Varkhen spearman | character | 0.7 x 1.8 x 2.6 | 1864 | 9 | pass |
+| `SM_VAR_Unit_Archer` | Varkhen archer | character | 0.6 x 1.8 x 1.6 | 2030 | 6 | pass |
+| `SM_VAR_Unit_Cavalry` | Varkhen horseman | character | 0.7 x 2.6 x 2.6 | 3936 | 11 | pass |
+| `SM_THA_Unit_Infantry` | Thalmor infantry | character | 0.7 x 1.8 x 1.4 | 2064 | 9 | pass |
+| `SM_THA_Unit_Heavy` | Thalmor heavy infantry | character | 0.7 x 1.9 x 1.8 | 2204 | 9 | pass |
+| `SM_THA_Unit_Spearman` | Thalmor spearman | character | 0.7 x 1.8 x 2.6 | 1832 | 10 | pass |
+| `SM_THA_Unit_Archer` | Thalmor archer | character | 0.6 x 1.8 x 1.6 | 1970 | 6 | pass |
+| `SM_THA_Unit_Cavalry` | Thalmor horseman | character | 0.7 x 2.6 x 2.6 | 3924 | 11 | pass |
+| `SM_ELD_Unit_Infantry` | Eldraeth infantry | character | 0.7 x 2.0 x 1.5 | 2060 | 9 | pass |
+| `SM_ELD_Unit_Heavy` | Eldraeth heavy infantry | character | 0.7 x 2.1 x 1.7 | 2364 | 9 | pass |
+| `SM_ELD_Unit_Spearman` | Eldraeth spearman | character | 0.7 x 2.0 x 2.5 | 1828 | 10 | pass |
+| `SM_ELD_Unit_Archer` | Eldraeth archer | character | 0.6 x 1.9 x 1.5 | 2030 | 6 | pass |
+| `SM_ELD_Unit_Cavalry` | Eldraeth horseman | character | 0.7 x 2.8 x 2.4 | 3920 | 11 | pass |
+| `SM_DRA_Unit_Infantry` | Drakhmar infantry | character | 0.8 x 1.5 x 1.6 | 2076 | 9 | pass |
+| `SM_DRA_Unit_Heavy` | Drakhmar heavy infantry | character | 0.8 x 1.5 x 2.0 | 2156 | 9 | pass |
+| `SM_DRA_Unit_Spearman` | Drakhmar spearman | character | 0.8 x 1.5 x 2.9 | 1844 | 10 | pass |
+| `SM_DRA_Unit_Archer` | Drakhmar archer | character | 0.7 x 1.4 x 1.8 | 2030 | 6 | pass |
+| `SM_DRA_Unit_Cavalry` | Drakhmar horseman | character | 0.8 x 2.1 x 2.9 | 3936 | 11 | pass |
+| `SM_AUR_Siege_Ram` | Covered battering ram | siege | 2.8 x 3.5 x 5.8 | 3872 / 1300 / 984 | 6 | pass |
+| `SM_AUR_Siege_Catapult` | Mangonel | siege | 2.6 x 2.2 x 5.3 | 1380 / 676 / 676 | 5 | pass |
 | `SM_Tree_Oak_A` | Oak, broad crown | vegetation | 8.9 x 9.8 x 9.3 | 2120 / 600 / 216 | 2 | pass |
 | `SM_Tree_Oak_B` | Oak, tall | vegetation | 7.5 x 11.1 x 7.7 | 1940 / 552 / 200 | 2 | pass |
 | `SM_Tree_Linden_A` | Linden, light green | vegetation | 5.8 x 8.2 x 6.6 | 1820 / 520 / 184 | 2 | pass |

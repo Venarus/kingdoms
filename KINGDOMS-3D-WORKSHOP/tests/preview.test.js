@@ -47,11 +47,9 @@ test('scene camera pans, rotates, zooms and respects its limits', { skip }, asyn
   await page.sleep(150);
   assert.ok((await goal()).distance < moved.distance * 0.7, 'the wheel zooms in');
   await page.mouse('mouseWheel', 640, 360, { deltaX: 0, deltaY: 90000 });
-  await page.sleep(150);
-  assert.equal((await goal()).distance, 210);
+  await page.waitFor('window.kingdoms.rig.goal.distance === 210', 5000);
   await page.evaluate('void (window.kingdoms.rig.goal.x = 900)');
-  await page.sleep(100);
-  assert.equal((await goal()).x, 96);
+  await page.waitFor('window.kingdoms.rig.goal.x === 96', 5000);
 });
 
 test('moving the pointer to the screen edge scrolls', { skip }, async () => {

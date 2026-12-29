@@ -18,6 +18,11 @@ export class MeshBuilder {
     this.stack = [];
     this.colliders = [];
     this.tint = [1, 1, 1];
+    // Skinned meshes: function (x, y, z) => [[bone, weight], ...] for the part being drawn.
+    this.skin = null;
+    this.skinOffset = [0, 0, 0];
+    // Figures give their dyes as sRGB; COLOR_0 is linear.
+    this.srgbTint = false;
   }
 
   // ---- transforms -------------------------------------------------------
@@ -51,7 +56,7 @@ export class MeshBuilder {
   group(material) {
     let group = this.groups.get(material);
     if (!group) {
-      group = { tile: materialDef(material).tile, pos: [], nor: [], uv: [], col: [], idx: [] };
+      group = { tile: materialDef(material).tile, pos: [], nor: [], uv: [], col: [], idx: [], bones: [], weights: [] };
       this.groups.set(material, group);
     }
     return group;
@@ -65,7 +70,15 @@ export class MeshBuilder {
     group.nor.push(_n.x, _n.y, _n.z);
     if (rawUv) group.uv.push(u, v);
     else group.uv.push(u / group.tile, v / group.tile);
-    group.col.push(tint[0], tint[1], tint[2]);
+    if (this.srgbTint) group.col.push(tint[0] ** 2.2, tint[1] ** 2.2, tint[2] ** 2.2);
+    else group.col.push(tint[0], tint[1], tint[2]);
+    if (this.skin) {
+      const list = this.skin(_p.x - this.skinOffset[0], _p.y - this.skinOffset[1], _p.z - this.skinOffset[2]).filter(([, weight]) => weight > 0);
+      for (let i = 0; i < 4; i += 1) {
+        group.bones.push(list[i] ? list[i][0] : 0);
+        group.weights.push(list[i] ? list[i][1] : 0);
+      }
+    }
     return group.pos.length / 3 - 1;
   }
 
@@ -185,6 +198,11 @@ export class MeshBuilder {
     geometry.setAttribute('normal', new BufferAttribute(nor, 3));
     geometry.setAttribute('uv', new BufferAttribute(uv, 2));
     geometry.setAttribute('color', new BufferAttribute(col, 4, true));
+    if (this.skin) {
+      const groups = [...this.groups.values()].filter((g) => g.idx.length > 0);
+      geometry.setAttribute('skinIndex', new BufferAttribute(new Uint8Array(groups.flatMap((g) => g.bones)), 4));
+      geometry.setAttribute('skinWeight', new BufferAttribute(new Float32Array(groups.flatMap((g) => g.weights)), 4));
+    }
     geometry.setIndex(new BufferAttribute(idx, 1));
     geometry.computeBoundingBox();
     geometry.computeBoundingSphere();

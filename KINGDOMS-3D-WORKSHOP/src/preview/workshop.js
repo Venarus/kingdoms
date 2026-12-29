@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
+import { createFigure } from '../core/figures.js';
 import { ASSETS, assetTriangles, buildAsset, getAsset } from '../core/registry.js';
 import { applyOverrides, EDITABLE_KEYS, MATERIALS } from '../materials/library.js';
 import { Lighting, PRESETS } from './lighting.js';
@@ -48,8 +49,31 @@ const params = new URLSearchParams(location.search);
 const state = { id: params.get('asset') ?? 'SM_AUR_Castle_A', lod: Number(params.get('lod') ?? 0), measuring: false, points: [] };
 const flags = { grid: true, figure: true, wireframe: false, collision: false, bounds: false };
 
+let mixer = null;
+let clips = [];
+
+function play(name) {
+  if (!mixer) return;
+  mixer.stopAllAction();
+  const clip = clips.find((c) => c.name === name) ?? clips[0];
+  mixer.clipAction(clip).play();
+  $('clip').value = clip.name;
+}
+
 function assetObject(id, lod) {
   const asset = getAsset(id);
+  mixer = null;
+  if (asset.figure) {
+    const figure = createFigure(id, lod, previewMaterial);
+    figure.mesh.castShadow = true;
+    figure.mesh.receiveShadow = true;
+    figure.mesh.frustumCulled = false;
+    const { boundingBox } = buildAsset(id, lod).geometry;
+    figure.group.userData.box = boundingBox;
+    mixer = new THREE.AnimationMixer(figure.group);
+    clips = figure.clips;
+    return figure.group;
+  }
   const make = (item) => {
     const built = buildAsset(item.asset, lod);
     const mesh = new THREE.Mesh(built.geometry, built.materials.map(previewMaterial));
@@ -94,7 +118,14 @@ function show(id, lod, { frame = false } = {}) {
   overlay.clear();
   const object = assetObject(id, lod);
   holder.add(object);
-  bounds.setFromObject(object);
+  if (object.userData.box) bounds.copy(object.userData.box);
+  else bounds.setFromObject(object);
+  $('clip').hidden = !mixer;
+  if (mixer) {
+    const current = $('clip').value;
+    $('clip').innerHTML = clips.map((c) => `<option value="${c.name}">Animation: ${c.name}</option>`).join('');
+    play(current);
+  }
   const size = bounds.getSize(new THREE.Vector3());
   const center = bounds.getCenter(new THREE.Vector3());
   if (flags.collision) overlay.add(collisionBoxes(id));
@@ -122,9 +153,9 @@ function show(id, lod, { frame = false } = {}) {
   const lines = [`${id}`];
   const used = new Set();
   const counts = new Map();
-  object.children.forEach((mesh) => {
+  object.children.filter((c) => c.isMesh).forEach((mesh) => {
     counts.set(mesh.name, (counts.get(mesh.name) ?? 0) + 1);
-    mesh.material.forEach((m) => used.add(m.name));
+    [].concat(mesh.material).forEach((m) => used.add(m.name));
   });
   lines.push(`├ LOD${lod}`);
   for (const [name, count] of counts) lines.push(`│ ├ ${name}${count > 1 ? ` × ${count}` : ''}`);
@@ -274,6 +305,7 @@ function measureText() {
   }
 }
 
+$('clip').onchange = () => play($('clip').value);
 $('search').oninput = drawList;
 $('material').onchange = drawEditor;
 $('lighting').innerHTML = Object.keys(PRESETS).map((p) => `<option value="${p}">Lighting: ${p}</option>`).join('');
@@ -309,10 +341,21 @@ resize();
 applyLighting();
 show(state.id, state.lod, { frame: true });
 let frames = 0;
-renderer.setAnimationLoop(() => {
+let last = performance.now();
+renderer.setAnimationLoop((now) => {
+  if (mixer && !window.workshop.frozen) mixer.update(Math.min((now - last) / 1000, 0.1));
+  last = now;
   controls.update();
   renderer.render(scene, camera);
   frames = loadingTextures() === 0 ? frames + 1 : 0;
   if (frames === 5) window.workshopReady = true;
 });
-window.workshop = { show, camera, controls, renderer, state };
+window.workshop = {
+  show, camera, controls, renderer, state, play, frozen: false,
+  // Shows one moment of a clip, for contact sheets.
+  pose(name, t) {
+    this.frozen = true;
+    play(name);
+    mixer.setTime(clips.find((c) => c.name === name).duration * t);
+  },
+};

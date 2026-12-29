@@ -4,6 +4,7 @@
 // Layout of a file: scene 0 = LOD0 (default), LOD1, LOD2, COL (collision boxes).
 import { BoxGeometry, DoubleSide, FrontSide, Group, Matrix4, Mesh, MeshStandardMaterial, Scene } from 'three';
 import { GLTFExporter } from 'three/examples/jsm/exporters/GLTFExporter.js';
+import { createFigure } from '../core/figures.js';
 import { buildAsset, getAsset, LOD_COUNT, assetTriangles } from '../core/registry.js';
 import { materialDef, textureFiles } from '../materials/library.js';
 
@@ -184,9 +185,34 @@ export function attachTextures(json, bin, { prefix = '../textures/', embed = nul
   return bin;
 }
 
-export async function exportAsset(id, options = {}) {
+// Figures: one skeleton per file, so every LOD is a file of its own (<id>.glb, <id>_LOD1.glb).
+function figureScene(id, lod) {
+  const asset = getAsset(id);
+  const materials = new Map();
+  const { group, clips } = createFigure(id, lod, (name) => exportMaterial(name, materials));
+  group.userData = {
+    kingdoms: { id, name: asset.name, category: asset.category, region: asset.region, triangles: [0, 1].map((l) => assetTriangles(id, l)), clips: clips.map((c) => c.name) },
+  };
+  const scene = new Scene();
+  scene.name = `LOD${lod}`;
+  scene.add(group);
+  return { scene, clips };
+}
+
+export const exportFiles = (asset) => (asset.figure ? [[asset.id, 0], [`${asset.id}_LOD1`, 1]] : [[asset.id, 0]]);
+
+export async function exportAsset(id, { lod = 0, ...options } = {}) {
   const exporter = new GLTFExporter();
-  const raw = await exporter.parseAsync(assetScenes(id), { binary: true, onlyVisible: false });
+  let input;
+  let animations = [];
+  if (getAsset(id).figure) {
+    const figure = figureScene(id, lod);
+    input = figure.scene;
+    animations = figure.clips;
+  } else {
+    input = assetScenes(id);
+  }
+  const raw = await exporter.parseAsync(input, { binary: true, onlyVisible: false, animations });
   const { json, bin } = readGlb(raw);
   json.scene = 0;
   json.asset.generator = 'KINGDOMS 3D Workshop (THREE.GLTFExporter)';

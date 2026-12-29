@@ -1,13 +1,17 @@
 // All assets of the workshop and the function that turns one into geometry.
 import { castleParts, castles } from '../../assets/architecture/castle_aurenhold.js';
 import { buildings } from '../../assets/buildings/aurenhold.js';
+import { workplaces } from '../../assets/buildings/aurenhold_work.js';
+import { armies, citizens } from '../../assets/characters/people.js';
 import { environment } from '../../assets/environment/milestone_terrain.js';
+import { siege } from '../../assets/military/siege.js';
 import { props } from '../../assets/props/village.js';
 import { vegetation } from '../../assets/vegetation/temperate.js';
+import { FigureBuilder } from '../geometry/character.js';
 import { MeshBuilder } from './MeshBuilder.js';
 
 export const LOD_COUNT = 3;
-export const ASSETS = [...castles, ...castleParts, ...buildings, ...props, ...vegetation, ...environment];
+export const ASSETS = [...castles, ...castleParts, ...buildings, ...workplaces, ...props, ...citizens, ...armies, ...siege, ...vegetation, ...environment];
 
 const byId = new Map(ASSETS.map((asset) => [asset.id, asset]));
 
@@ -26,10 +30,17 @@ export function buildAsset(id, lod = 0) {
   const asset = getAsset(id);
   if (asset.compose) throw new Error(`${id} is assembled from other assets`);
   const builder = new MeshBuilder({ lod, seed: id });
-  asset.build(builder);
+  if (asset.figure) {
+    builder.srgbTint = true;
+    asset.figure.draw(new FigureBuilder(builder, asset.figure.bones));
+    if (!builder.skin) throw new Error(`${id} has no skin weights`);
+  } else {
+    asset.build(builder);
+  }
   const grime = asset.grime ?? 0.34;
   if (grime > 0) builder.applyGrime({ strength: grime, height: asset.category === 'castle' ? 2.6 : 1.1 });
   const { geometry, materials } = builder.build();
+  if (asset.figure) geometry.scale(...asset.figure.scale);
   const result = { geometry, materials, colliders: builder.colliders, triangles: geometry.index.count / 3 };
   cache.set(key, result);
   return result;

@@ -4,7 +4,7 @@ import http from 'node:http';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { getAsset } from '../core/registry.js';
-import { exportAsset } from '../export/glb.js';
+import { exportAsset, exportFiles } from '../export/glb.js';
 import { applyOverrides, EDITABLE_KEYS, MATERIALS } from '../materials/library.js';
 import { GLB_DIR, OVERRIDES, ROOT } from './paths.js';
 import { validateGlb } from './validate.js';
@@ -23,12 +23,15 @@ const inRange = (value, max) => typeof value === 'number' && value >= 0 && value
 
 const api = {
   async '/api/export'({ id }) {
-    getAsset(id);
+    const asset = getAsset(id);
     applyOverrides(readOverrides());
-    const buffer = await exportAsset(id);
-    const report = await validateGlb(id, buffer);
     mkdirSync(GLB_DIR, { recursive: true });
-    writeFileSync(path.join(GLB_DIR, `${id}.glb`), new Uint8Array(buffer));
+    let report = null;
+    for (const [file, lod] of exportFiles(asset)) {
+      const buffer = await exportAsset(id, { lod });
+      report = report ?? await validateGlb(id, buffer);
+      writeFileSync(path.join(GLB_DIR, `${file}.glb`), new Uint8Array(buffer));
+    }
     return report;
   },
   async '/api/materials'({ name, values }) {

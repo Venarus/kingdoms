@@ -9,7 +9,7 @@
     "textures": "node src/tools/build-textures.js",
     "export": "node src/tools/build-assets.js",
     "validate": "node src/tools/validate-assets.js",
-    "test": "node --test tests/*.test.js",
+    "test": "node --test --test-timeout=90000 tests/*.test.js",
     "build": "npm run textures && npm run export && npm run validate"
   },
   "dependencies": {

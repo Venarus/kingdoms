@@ -301,6 +301,32 @@ const banner = (u, v) => {
   return { c: mixColor(cloth, thread, gold), h: weave * 0.35 + gold * 0.4, r: mix(0.92, 0.62, gold), m: gold * 0.3 };
 };
 
+// Neutral weave, hide and mail for clothing; the vertex colour of the model dyes them.
+const cloth = (u, v) => {
+  const weave = 0.5 + 0.25 * (Math.sin(u * Math.PI * 2 * 42) + Math.sin(v * Math.PI * 2 * 42));
+  const fold = fbm(u, v, 4, 3, 4, 1501);
+  const value = 0.8 + weave * 0.1 + fold * 0.16;
+  return { c: [value, value, value * 0.98], h: weave * 0.3 + fold * 0.6, r: 0.93, m: 0 };
+};
+
+const leather = (u, v) => {
+  const cells = worley(u, v, 22, 22, 1601);
+  const wear = fbm(u, v, 5, 5, 5, 1602);
+  const value = 0.66 + smooth(0, 0.25, cells.border) * 0.16 + wear * 0.24;
+  return { c: [value, value * 0.97, value * 0.93], h: smooth(0, 0.3, cells.border) * 0.5 + wear * 0.4, r: 0.62 + wear * 0.2, m: 0 };
+};
+
+const mail = (u, v) => {
+  const rows = 8;
+  const row = Math.floor(v * rows);
+  const x = (u * rows + (row % 2) * 0.5) % 1 - 0.5;
+  const y = (v * rows) % 1 - 0.5;
+  const d = Math.hypot(x, y * 1.05);
+  const ringShape = smooth(0.16, 0.05, Math.abs(d - 0.36));
+  const value = 0.16 + ringShape * 0.5;
+  return { c: [value, value, value * 1.03], h: ringShape, r: 0.46, m: 0.25 + ringShape * 0.7 };
+};
+
 // Distant meadows around the playable map.
 const grassFar = (u, v) => {
   const broad = fbm(u, v, 4, 4, 5, 1401);
@@ -360,6 +386,9 @@ export const RECIPES = {
       moss: 0.22,
     }),
   },
+  Cloth: { size: 512, depth: 2.5, sample: cloth },
+  Leather: { size: 512, depth: 3, sample: leather },
+  Mail: { size: 256, depth: 6, sample: mail },
   GrassFar: { size: 1024, depth: 2, sample: grassFar },
   AUR_Banner: { size: 512, height: 1024, depth: 2, sample: banner },
   Timber: { size: 512, depth: 5, sample: timber },

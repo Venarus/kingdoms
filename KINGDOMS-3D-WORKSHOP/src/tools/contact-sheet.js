@@ -14,6 +14,7 @@ try {
   await page.open(`http://127.0.0.1:${server.address().port}/index.html?asset=SM_Barrel_A`);
   for (const lod of [0, 1, 2]) {
     for (const asset of ASSETS) {
+      if (process.argv.length > 2 && !process.argv.slice(2).some((part) => asset.id.includes(part))) continue;
       if (asset.category === 'terrain') continue;
       await page.evaluate(`window.workshop.show('${asset.id}', ${lod}, { frame: true })`);
       await page.sleep(180);

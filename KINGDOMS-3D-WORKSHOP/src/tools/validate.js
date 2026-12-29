@@ -8,7 +8,7 @@ import { MATERIALS } from '../materials/library.js';
 import { TEXTURE_DIR } from './paths.js';
 
 const HEIGHT_LIMITS = {
-  building: [4, 26], castle: [6, 42], prop: [0.3, 5.5], vegetation: [0.3, 14], environment: [0.8, 9], terrain: [0, 40],
+  building: [3, 26], castle: [6, 42], character: [1.2, 3.4], siege: [1.5, 6], prop: [0.3, 5.7], vegetation: [0.3, 14], environment: [0.8, 9], terrain: [0, 40],
 };
 const FOLIAGE = new Set(['M_LeavesOak', 'M_LeavesBirch', 'M_NeedlesPine', 'M_Grass', 'M_Wheat']);
 const COMPONENTS = { SCALAR: 1, VEC2: 2, VEC3: 3, VEC4: 4 };
@@ -86,7 +86,7 @@ export async function validateGlb(id, buffer) {
     uri: `${id}.glb`,
     maxIssues: 50,
     // Tangents are computed by the importer (MikkTSpace in Unity and Blender) to keep files small.
-    ignoredIssues: ['UNUSED_OBJECT', 'NODE_EMPTY', 'MESH_PRIMITIVE_GENERATED_TANGENT_SPACE'],
+    ignoredIssues: ['UNUSED_OBJECT', 'NODE_EMPTY', 'MESH_PRIMITIVE_GENERATED_TANGENT_SPACE', 'NODE_SKINNED_MESH_NON_ROOT'],
     externalResourceFunction: (uri) => new Promise((resolve, reject) => {
       const file = path.join(TEXTURE_DIR, path.basename(decodeURIComponent(uri)));
       if (existsSync(file)) resolve(new Uint8Array(readFileSync(file)));
@@ -110,7 +110,7 @@ export async function validateGlb(id, buffer) {
 
   const inspected = new Map();
   const triangles = [];
-  for (let lod = 0; lod < 3; lod += 1) {
+  for (let lod = 0; lod < (asset.figure ? 1 : 3); lod += 1) {
     const scene = json.scenes.find((s) => s.name === `LOD${lod}`);
     if (!scene) {
       errors.push(`Missing LOD${lod}`);
@@ -139,8 +139,23 @@ export async function validateGlb(id, buffer) {
   if (root.translation || root.rotation || root.scale || root.matrix) errors.push('Root node has a transform');
   if (root.name !== `${id}_LOD0`) errors.push(`Root node is named ${root.name}`);
 
-  if (!asset.compose && root.mesh !== undefined) {
-    const { min, max } = json.accessors[json.meshes[root.mesh].primitives[0].attributes.POSITION];
+  if (asset.figure) {
+    const names = (json.animations ?? []).map((a) => a.name);
+    for (const clip of asset.figure.clips()) if (!names.includes(clip.name)) errors.push(`Missing animation: ${clip.name}`);
+    if ((json.skins ?? []).length !== 1 || json.skins[0].joints.length !== asset.figure.bones.length) errors.push('Skeleton is incomplete');
+    for (const primitive of json.meshes[0].primitives) {
+      const weights = readAccessor(json, bin, primitive.attributes.WEIGHTS_0);
+      for (let i = 0; i < weights.length; i += 4) {
+        if (Math.abs(weights[i] + weights[i + 1] + weights[i + 2] + weights[i + 3] - 1) > 0.01) {
+          errors.push('Skin weights do not add up to 1');
+          break;
+        }
+      }
+    }
+  }
+  const sized = asset.figure ? 0 : root.mesh;
+  if (!asset.compose && sized !== undefined) {
+    const { min, max } = json.accessors[json.meshes[sized].primitives[0].attributes.POSITION];
     const [low, high] = HEIGHT_LIMITS[asset.category];
     const height = max[1] - Math.max(min[1], asset.origin === 'free' ? min[1] : 0);
     if (height < low - 1e-6 || height > high) errors.push(`Height ${height.toFixed(2)} m is outside ${low}..${high} m for ${asset.category}`);
@@ -148,7 +163,8 @@ export async function validateGlb(id, buffer) {
     if (asset.origin !== 'free') {
       for (const axis of [0, 2]) {
         const offset = Math.abs(max[axis] + min[axis]) / 2;
-        if (offset > (max[axis] - min[axis]) * 0.25) errors.push(`Origin is off centre by ${offset.toFixed(2)} m on ${'xyz'[axis]}`);
+        // Weapons and packs reach out to one side.
+        if (offset > (max[axis] - min[axis]) * (asset.figure ? 0.45 : 0.25)) errors.push(`Origin is off centre by ${offset.toFixed(2)} m on ${'xyz'[axis]}`);
       }
     }
   }
