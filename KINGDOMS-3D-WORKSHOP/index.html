@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>KINGDOMS 3D Workshop</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="/src/preview/style.css">
+<script type="importmap">
+{ "imports": { "three": "/node_modules/three/build/three.module.js", "three/examples/": "/node_modules/three/examples/" } }
+</script>
+</head>
+<body>
+<div id="app">
+  <aside>
+    <h1>KINGDOMS</h1>
+    <p style="color:var(--muted);margin:2px 0 10px">3D asset workshop</p>
+    <a class="button" href="/scene.html">Open the milestone scene</a>
+    <h2>Assets</h2>
+    <input id="search" type="search" placeholder="Search assets" aria-label="Search assets">
+    <div id="assets"></div>
+  </aside>
+  <main id="view"><div id="measure">Loading…</div></main>
+  <aside>
+    <h2 style="margin-top:0">Asset</h2>
+    <table id="info"></table>
+    <h2>View</h2>
+    <div class="row" id="lods"></div>
+    <div class="row" id="toggles"></div>
+    <select id="lighting" aria-label="Lighting preset"></select>
+    <label class="slider">Exposure<input id="exposure" type="range" min="0.3" max="2" step="0.01"><output></output></label>
+    <label class="slider">Sun angle<input id="sun" type="range" min="0" max="360" step="1"><output></output></label>
+    <h2>Material</h2>
+    <select id="material" aria-label="Material"></select>
+    <div id="editor"></div>
+    <div class="row"><button id="saveMaterial">Save to library</button><button id="resetMaterial">Reset</button></div>
+    <h2>Export</h2>
+    <div class="row"><button id="export">Export GLB and validate</button></div>
+    <div id="report"></div>
+    <h2>Hierarchy</h2>
+    <div id="tree"></div>
+  </aside>
+</div>
+<script type="module" src="/src/preview/workshop.js"></script>
+</body>
+</html>

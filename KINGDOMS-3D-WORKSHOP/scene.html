@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>KINGDOMS milestone scene</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="/src/preview/style.css">
+<style>
+  #panel { position: absolute; left: 16px; top: 16px; width: 250px; padding: 12px 14px; background: rgba(24,22,19,.86); border: 1px solid #55492f; }
+  #panel p { margin: 4px 0; color: var(--muted); }
+  #picked { min-height: 58px; }
+  #box { position: absolute; border: 1px solid var(--gold); background: rgba(216,173,98,.15); display: none; pointer-events: none; }
+  body.clean #panel { display: none; }
+</style>
+<script type="importmap">
+{ "imports": { "three": "/node_modules/three/build/three.module.js", "three/examples/": "/node_modules/three/examples/" } }
+</script>
+</head>
+<body>
+<div id="box"></div>
+<div id="panel">
+  <h1>Aurenhold</h1>
+  <p>Move: WASD, arrows or screen edge. Rotate: Q, E or middle drag. Zoom: wheel. Select: click or drag.</p>
+  <div class="row"><select id="lighting" aria-label="Lighting preset"></select></div>
+  <div id="picked"></div>
+  <p id="stats"></p>
+  <a class="button" href="/index.html">Asset workshop</a>
+</div>
+<script type="module" src="/src/preview/scene.js"></script>
+</body>
+</html>
