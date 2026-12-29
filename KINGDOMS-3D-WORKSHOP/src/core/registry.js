@@ -7,6 +7,7 @@ import { regionalBuildings } from '../../assets/buildings/regions.js';
 import { armies, citizens } from '../../assets/characters/people.js';
 import { environment } from '../../assets/environment/milestone_terrain.js';
 import { siege } from '../../assets/military/siege.js';
+import { fieldAssets } from '../../assets/props/battlefield.js';
 import { resources } from '../../assets/props/resources.js';
 import { props } from '../../assets/props/village.js';
 import { wilds } from '../../assets/vegetation/regional.js';
@@ -15,7 +16,7 @@ import { FigureBuilder } from '../geometry/character.js';
 import { MeshBuilder } from './MeshBuilder.js';
 
 export const LOD_COUNT = 3;
-export const ASSETS = [...castles, ...castleParts, ...strongholds, ...buildings, ...workplaces, ...regionalBuildings, ...props, ...resources, ...citizens, ...armies, ...siege, ...vegetation, ...wilds, ...environment];
+export const ASSETS = [...castles, ...castleParts, ...strongholds, ...buildings, ...workplaces, ...regionalBuildings, ...fieldAssets, ...props, ...resources, ...citizens, ...armies, ...siege, ...vegetation, ...wilds, ...environment];
 
 const byId = new Map(ASSETS.map((asset) => [asset.id, asset]));
 

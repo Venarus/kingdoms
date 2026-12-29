@@ -19,11 +19,34 @@ namespace Kingdoms.Game
         private MaterialPropertyBlock ghostColor;
         private bool turned;
         private Vector3 ghostPoint;
+        private readonly HashSet<int> chosen = new HashSet<int>();
+        private readonly Dictionary<int, int[]> groups = new Dictionary<int, int[]>();
+        private float lastClick = -1;
+        private int lastCompany = -1;
 
         public static Selection Instance { get; private set; }
 
         /// <summary>Ids of selected companies of the player.</summary>
         public SelectionModel Companies { get; } = new SelectionModel();
+
+        public bool IsSelected(int companyId) => chosen.Contains(companyId);
+
+        /// <summary>The next left click sends the companies fighting to a place.</summary>
+        public bool AimingAdvance { get; private set; }
+
+        /// <summary>Company below the pointer, for its name and health.</summary>
+        public Company Hovered { get; private set; }
+
+        /// <summary>Owner of the building below the pointer, -1 for none.</summary>
+        public BuildingTag HoveredBuilding { get; private set; }
+
+        /// <summary>What a right click would do now, for the hint next to the pointer.</summary>
+        public string Intent { get; private set; } = string.Empty;
+
+        public void AimAdvance()
+        {
+            AimingAdvance = Companies.Ids.Count > 0;
+        }
 
         /// <summary>Selected building or -1.</summary>
         public int BuildingId { get; private set; } = -1;
@@ -43,6 +66,7 @@ namespace Kingdoms.Game
         public void BeginPlacing(string buildingId)
         {
             CancelPlacing();
+            AimingAdvance = false;
             Placing = buildingId;
             GameSession session = GameSession.Instance;
             GameObject prefab = session.Library.Prefab(session.Library.Regional(session.Catalog.Get(buildingId).AssetId, session.Region));
@@ -148,23 +172,94 @@ namespace Kingdoms.Game
 
         private void Clear()
         {
+            if (GameSession.Instance.Corrected) return;
             CancelPlacing();
             Companies.Replace(new int[0]);
+            groups.Clear();
             BuildingId = -1;
+            AimingAdvance = false;
+        }
+
+        private void LateUpdate()
+        {
+            chosen.Clear();
+            foreach (int id in Companies.Ids) chosen.Add(id);
         }
 
         private void Update()
         {
             Mouse mouse = Mouse.current;
-            if (mouse == null || GameSession.Instance == null) return;
+            if (mouse == null || GameSession.Instance == null || GameSession.Instance.Mode == GameMode.Title) return;
             foreach (int id in new List<int>(Companies.Ids))
             {
                 if (GameSession.Instance.World.FindCompany(id) == null) Companies.Forget(id);
             }
             bool overInterface = PointerOverInterface();
             Vector2 pointer = mouse.position.ReadValue();
+            Look(pointer, overInterface);
             if (Placing != null) UpdatePlacing(mouse, pointer, overInterface);
+            else if (AimingAdvance) UpdateAiming(mouse, pointer, overInterface);
             else UpdateSelecting(mouse, pointer, overInterface);
+            if (Keyboard.current != null && !KeyboardBusy) UseKeys(Keyboard.current);
+        }
+
+        /// <summary>Set while a text field or the menu has the keyboard.</summary>
+        public bool KeyboardBusy { get; set; }
+
+        private void Look(Vector2 pointer, bool overInterface)
+        {
+            Hovered = overInterface ? null : CompanyAt(pointer);
+            HoveredBuilding = overInterface || Hovered != null ? null : TagAt(pointer);
+            Intent = string.Empty;
+            if (overInterface || Companies.Ids.Count == 0 || Placing != null) return;
+            if (AimingAdvance) Intent = "Advance and fight";
+            else if (Hovered != null && IsEnemy(Hovered.OwnerId)) Intent = $"Attack {Hovered.Definition.DisplayName.ToLowerInvariant()}";
+            else if (HoveredBuilding != null && IsEnemy(HoveredBuilding.OwnerId)) Intent = "Storm this building";
+            else if (Keyboard.current != null && Keyboard.current.ctrlKey.isPressed) Intent = "Advance and fight";
+        }
+
+        private static bool IsEnemy(int owner) => owner != GameSession.Player && GameSession.Instance.World.State.Diplomacy.AtWar(GameSession.Player, owner);
+
+        private void UpdateAiming(Mouse mouse, Vector2 pointer, bool overInterface)
+        {
+            if (mouse.rightButton.wasPressedThisFrame || Companies.Ids.Count == 0) AimingAdvance = false;
+            if (!mouse.leftButton.wasPressedThisFrame || overInterface) return;
+            AimingAdvance = false;
+            if (!TryGetGround(pointer, out Vector3 point)) return;
+            Command(CommandType.AttackMove, 0, point.x, point.z);
+            Effects.Instance?.Point(point, new Color(1, 0.35f, 0.2f), 2.2f);
+        }
+
+        private void UseKeys(Keyboard keyboard)
+        {
+            // Ctrl and a number keeps a group, the number alone calls it again.
+            for (int i = 0; i < 9; i += 1)
+            {
+                if (!keyboard[Key.Digit1 + i].wasPressedThisFrame) continue;
+                if (keyboard.ctrlKey.isPressed) groups[i] = new List<int>(Companies.Ids).ToArray();
+                else if (groups.TryGetValue(i, out int[] group) && group.Length > 0)
+                {
+                    BuildingId = -1;
+                    Companies.Replace(group);
+                }
+            }
+            if (keyboard.fKey.wasPressedThisFrame) SelectArmy();
+            if (Companies.Ids.Count == 0) return;
+            if (keyboard.gKey.wasPressedThisFrame) AimAdvance();
+            if (keyboard.hKey.wasPressedThisFrame) Command(CommandType.Hold);
+            if (keyboard.xKey.wasPressedThisFrame) Command(CommandType.Stop);
+        }
+
+        /// <summary>All own companies on this land.</summary>
+        public void SelectArmy()
+        {
+            var own = new List<int>();
+            foreach (Company company in GameSession.Instance.World.CompaniesIn(GameSession.Instance.Land))
+            {
+                if (company.OwnerId == GameSession.Player) own.Add(company.Id);
+            }
+            BuildingId = -1;
+            Companies.Replace(own);
         }
 
         private void UpdatePlacing(Mouse mouse, Vector2 pointer, bool overInterface)
@@ -182,7 +277,7 @@ namespace Kingdoms.Game
             if (!onMap) return;
             ghostPoint = new Vector3(Mathf.Round(point.x), 0, Mathf.Round(point.z));
             ghost.transform.SetPositionAndRotation(session.OnGround(ghostPoint.x, ghostPoint.z), Quaternion.Euler(0, BuildingViews.YawOf(turned), 0));
-            PlacementState = ConstructionSystem.CanPlace(session.Kingdom, session.Terrain, session.Catalog.Get(Placing), ghostPoint.x, ghostPoint.z, turned);
+            PlacementState = session.World.CanPlace(GameSession.Player, session.Catalog.Get(Placing), ghostPoint.x, ghostPoint.z, turned);
             ghostColor.SetColor("_BaseColor", PlacementState == PlacementResult.Allowed ? new Color(0.35f, 0.9f, 0.45f, 0.55f) : new Color(0.95f, 0.25f, 0.18f, 0.55f));
             foreach (Renderer item in ghost.GetComponentsInChildren<Renderer>()) item.SetPropertyBlock(ghostColor);
             if (!mouse.leftButton.wasPressedThisFrame || PlacementState != PlacementResult.Allowed) return;
@@ -217,7 +312,7 @@ namespace Kingdoms.Game
         private void SelectBox(Rect box, bool add)
         {
             var found = new List<int>(add ? Companies.Ids : new int[0]);
-            foreach (Company company in GameSession.Instance.World.CompaniesIn(GameSession.Instance.Region))
+            foreach (Company company in GameSession.Instance.World.CompaniesIn(GameSession.Instance.Land))
             {
                 if (company.OwnerId != GameSession.Player) continue;
                 Vector3 screen = Camera.main.WorldToScreenPoint(GameSession.Instance.OnGround(company.Position.X, company.Position.Z) + Vector3.up);
@@ -233,27 +328,53 @@ namespace Kingdoms.Game
             if (company != null && company.OwnerId == GameSession.Player)
             {
                 BuildingId = -1;
-                if (add) Companies.Toggle(company.Id);
+                bool twice = company.Id == lastCompany && Time.unscaledTime - lastClick < 0.35f;
+                lastClick = Time.unscaledTime;
+                lastCompany = company.Id;
+                if (twice) SelectKind(company.Definition);
+                else if (add) Companies.Toggle(company.Id);
                 else Companies.Replace(new[] { company.Id });
                 return;
             }
             Companies.Replace(new int[0]);
-            BuildingId = BuildingAt(pointer);
+            BuildingId = TagAt(pointer)?.Id ?? -1;
+        }
+
+        // A double click takes every company of the kind that is in the picture.
+        private void SelectKind(UnitDefinition kind)
+        {
+            var found = new List<int>();
+            foreach (Company company in GameSession.Instance.World.CompaniesIn(GameSession.Instance.Land))
+            {
+                if (company.OwnerId != GameSession.Player || company.Definition != kind) continue;
+                Vector3 screen = Camera.main.WorldToViewportPoint(GameSession.Instance.OnGround(company.Position.X, company.Position.Z));
+                if (screen.z > 0 && screen.x > 0 && screen.x < 1 && screen.y > 0 && screen.y < 1) found.Add(company.Id);
+            }
+            Companies.Replace(found);
         }
 
         private void Order(Vector2 pointer)
         {
             List<Company> group = SelectedCompanies();
             if (group.Count == 0) return;
-            WorldSimulation world = GameSession.Instance.World;
             Company target = CompanyAt(pointer);
-            if (target != null && world.State.Diplomacy.AtWar(GameSession.Player, target.OwnerId))
+            if (target != null && IsEnemy(target.OwnerId))
             {
                 Command(CommandType.Attack, target.Id);
+                Effects.Instance?.Point(GameSession.Instance.OnGround(target.Position.X, target.Position.Z), new Color(1, 0.25f, 0.15f), 3.4f);
+                return;
+            }
+            BuildingTag building = TagAt(pointer);
+            if (building != null && IsEnemy(building.OwnerId))
+            {
+                Command(CommandType.Siege, building.Id);
+                Effects.Instance?.Point(building.transform.position, new Color(1, 0.25f, 0.15f), 8);
                 return;
             }
             bool attackMove = Keyboard.current != null && Keyboard.current.ctrlKey.isPressed;
-            if (TryGetGround(pointer, out Vector3 point)) Command(attackMove ? CommandType.AttackMove : CommandType.Move, 0, point.x, point.z);
+            if (!TryGetGround(pointer, out Vector3 point)) return;
+            Command(attackMove ? CommandType.AttackMove : CommandType.Move, 0, point.x, point.z);
+            Effects.Instance?.Point(point, attackMove ? new Color(1, 0.35f, 0.2f) : new Color(0.45f, 1, 0.5f), 2);
         }
 
         /// <summary>Company whose centre is closest to the pointer, within reach of a finger.</summary>
@@ -261,7 +382,7 @@ namespace Kingdoms.Game
         {
             Company best = null;
             float nearest = 46;
-            foreach (Company company in GameSession.Instance.World.CompaniesIn(GameSession.Instance.Region))
+            foreach (Company company in GameSession.Instance.World.CompaniesIn(GameSession.Instance.Land))
             {
                 Vector3 screen = Camera.main.WorldToScreenPoint(GameSession.Instance.OnGround(company.Position.X, company.Position.Z) + Vector3.up);
                 float distance = (new Vector2(screen.x, screen.y) - pointer).magnitude;
@@ -272,10 +393,10 @@ namespace Kingdoms.Game
             return best;
         }
 
-        private static int BuildingAt(Vector2 pointer)
+        private static BuildingTag TagAt(Vector2 pointer)
         {
             Ray ray = Camera.main.ScreenPointToRay(pointer);
-            return Physics.Raycast(ray, out RaycastHit hit, 800) && hit.collider.GetComponentInParent<BuildingTag>() is BuildingTag tag ? tag.Id : -1;
+            return Physics.Raycast(ray, out RaycastHit hit, 900) ? hit.collider.GetComponentInParent<BuildingTag>() : null;
         }
     }
 }

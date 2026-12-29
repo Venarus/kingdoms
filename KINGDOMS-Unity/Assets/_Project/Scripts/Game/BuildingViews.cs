@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using Kingdoms.Core;
+using Kingdoms.World;
 using UnityEngine;
 
 namespace Kingdoms.Game
@@ -22,6 +23,8 @@ namespace Kingdoms.Game
             public GameObject Scaffold;
             public float Height;
             public float Shown = -1;
+            public Vector2 Size;
+            public float NextSmoke;
         }
 
         public int Count => views.Count;
@@ -54,23 +57,28 @@ namespace Kingdoms.Game
         {
             foreach (View view in views.Values) Remove(view);
             views.Clear();
-            foreach (ScatterField field in scatter) field.Rebuild();
+            if (!GameSession.Instance.Corrected) foreach (ScatterField field in scatter) field.Rebuild();
         }
 
         private void LateUpdate()
         {
             GameSession session = GameSession.Instance;
             var alive = new HashSet<int>();
-            foreach (Building building in session.Kingdom.Buildings)
+            foreach (Realm realm in session.World.State.Realms)
             {
-                alive.Add(building.Id);
-                if (!views.TryGetValue(building.Id, out View view) || view.DefinitionId != building.Definition.Id)
+                if (realm.Land != session.Land) continue;
+                foreach (Building building in realm.Kingdom.Buildings)
                 {
-                    if (view != null) Remove(view);
-                    view = Create(session, building);
-                    views[building.Id] = view;
+                    alive.Add(building.Id);
+                    if (!views.TryGetValue(building.Id, out View view) || view.DefinitionId != building.Definition.Id)
+                    {
+                        if (view != null) Remove(view);
+                        view = Create(session, realm, building);
+                        views[building.Id] = view;
+                    }
+                    Refresh(session, building, view);
+                    Burn(session, building, view);
                 }
-                Refresh(session, building, view);
             }
             var gone = new List<int>();
             foreach (int id in views.Keys)
@@ -79,22 +87,63 @@ namespace Kingdoms.Game
             }
             foreach (int id in gone)
             {
+                Collapse(views[id]);
                 Remove(views[id]);
                 views.Remove(id);
             }
         }
 
-        private View Create(GameSession session, Building building)
+        private View Create(GameSession session, Realm realm, Building building)
         {
-            GameObject prefab = session.Library.Prefab(session.Library.Regional(building.Definition.AssetId, session.Region));
+            GameObject prefab = session.Library.Prefab(session.Library.Regional(building.Definition.AssetId, realm.Region));
             GameObject model = prefab != null ? Instantiate(prefab, transform) : new GameObject();
             model.name = $"{building.Definition.Id} {building.Id}";
             model.transform.SetPositionAndRotation(session.OnGround(building.X, building.Z), Quaternion.Euler(0, YawOf(building.Turned), 0));
-            model.AddComponent<BuildingTag>().Id = building.Id;
+            BuildingTag tag = model.AddComponent<BuildingTag>();
+            tag.Id = building.Id;
+            tag.OwnerId = realm.Id;
             foreach (ScatterField field in scatter) field.ClearRect((float)building.X, (float)building.Z, (float)building.SizeX + 2.5f, (float)building.SizeZ + 2.5f);
-            var view = new View { DefinitionId = building.Definition.Id, Model = model, Renderers = model.GetComponentsInChildren<Renderer>() };
+            var view = new View { DefinitionId = building.Definition.Id, Model = model, Renderers = model.GetComponentsInChildren<Renderer>(), Size = new Vector2((float)building.SizeX, (float)building.SizeZ) };
             foreach (Renderer item in view.Renderers) view.Height = Mathf.Max(view.Height, item.bounds.max.y - model.transform.position.y);
+            if (session.Match != null) RaiseFlag(session, realm, building, view);
             return view;
+        }
+
+        // In a match everybody sees at once whose house this is.
+        private void RaiseFlag(GameSession session, Realm realm, Building building, View view)
+        {
+            bool seat = building.Definition.Id == AurenholdBuildings.Stronghold;
+            if (!seat && building.Definition.ArrowDamage <= 0 && building.Definition.Id != "barracks") return;
+            GameObject flag = Instantiate(session.Library.Prefab("SM_Banner_A"), view.Model.transform);
+            flag.name = "Colours";
+            float side = view.Size.x / 2 - (seat ? 4 : 0.4f);
+            flag.transform.localPosition = seat ? new Vector3(0, 0, view.Size.y / 2 + 1.5f) : new Vector3(-side, 0, view.Size.y / 2 - 0.3f);
+            flag.transform.localScale = Vector3.one * (seat ? 1.45f : 0.72f);
+            if (seat) flag.transform.localPosition += new Vector3(-6.5f, 0, 0);
+            CompanyViews.Dye(flag, Heraldry.Of(realm.Id), block);
+        }
+
+        // Badly damaged buildings smoke, dying ones burn.
+        private static void Burn(GameSession session, Building building, View view)
+        {
+            float health = (float)building.Health / building.Definition.MaxHealth;
+            if (health > 0.62f || building.Phase != BuildingPhase.Active || Effects.Instance == null || session.TimeScale <= 0 || Time.time < view.NextSmoke) return;
+            view.NextSmoke = Time.time + 0.12f;
+            Vector3 centre = view.Model.transform.position;
+            for (int i = 0; i < (health < 0.35f ? 2 : 1); i += 1)
+            {
+                Vector3 place = centre + new Vector3(Random.Range(-0.35f, 0.35f) * view.Size.x, Mathf.Min(view.Height * 0.55f, 9), Random.Range(-0.3f, 0.3f) * view.Size.y);
+                if (Random.value < 0.5f) Effects.Instance.Smoke(place + Vector3.up, 1.5f);
+                if (health < 0.45f) Effects.Instance.Flame(place, 1.3f);
+            }
+        }
+
+        private static void Collapse(View view)
+        {
+            if (Effects.Instance == null || view.Model == null) return;
+            Vector3 centre = view.Model.transform.position;
+            for (int i = 0; i < 5; i += 1) Effects.Instance.Impact(centre + new Vector3(Random.Range(-0.4f, 0.4f) * view.Size.x, 1, Random.Range(-0.4f, 0.4f) * view.Size.y), new Color(0.5f, 0.45f, 0.38f, 0.7f));
+            AudioDirector.Play(Sound.Crash, centre);
         }
 
         private void Refresh(GameSession session, Building building, View view)

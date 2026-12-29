@@ -20,6 +20,9 @@ namespace Kingdoms.Game
         /// <summary>Opens and closes panels; set by the interface.</summary>
         public static Action<string> TogglePanel { get; set; } = _ => { };
 
+        /// <summary>Opens a page of the main menu; set by the interface.</summary>
+        public static Action<string> ShowFront { get; set; } = _ => { };
+
         private readonly List<string> report = new List<string>();
         private string folder;
 
@@ -40,6 +43,16 @@ namespace Kingdoms.Game
             yield return new WaitForSecondsRealtime(3);
             // The menu has applied the player's own setting by now; a pointer at the screen edge must not move the tour.
             View.EdgeScrolling = false;
+            string part = at + 2 < arguments.Length && !arguments[at + 2].StartsWith("-") ? arguments[at + 2] : "all";
+            if (part != "campaign") yield return Battle();
+            if (part == "match")
+            {
+                File.WriteAllLines(Path.Combine(folder, "performance_match.txt"), report);
+                Application.Quit();
+                yield break;
+            }
+            Session.StartNew(1187);
+            yield return new WaitForSecondsRealtime(2);
 
             KingdomState kingdom = Session.Kingdom;
             Building store = kingdom.Buildings.Find(b => b.IsWarehouse);
@@ -74,7 +87,7 @@ namespace Kingdoms.Game
             yield return Shot("game_night");
             Session.World.RunHours((33 - (int)Session.Kingdom.HourOfDay) % 24);
             yield return new WaitForSecondsRealtime(3);
-            Company[] own = Session.World.CompaniesIn(Session.Region).Where(c => c.OwnerId == GameSession.Player).ToArray();
+            Company[] own = Session.World.CompaniesIn(Session.Land).Where(c => c.OwnerId == GameSession.Player).ToArray();
             if (own.Length > 0)
             {
                 Selection.Instance.Companies.Replace(own.Select(c => c.Id));
@@ -93,6 +106,139 @@ namespace Kingdoms.Game
             foreach (RegionId region in new[] { RegionId.Varkhen, RegionId.Thalmor, RegionId.Eldraeth, RegionId.Drakhmar }) yield return Visit(region);
             File.WriteAllLines(Path.Combine(folder, "performance.txt"), report);
             Application.Quit();
+        }
+
+        // ---- match ---------------------------------------------------------------
+
+        private int nextId = 50000;
+
+        /// <summary>Puts a company on the field for the pictures.</summary>
+        private Company Muster(int owner, string unit, double x, double z, Formation formation = Formation.Line)
+        {
+            var company = new Company(nextId++, owner, AurenholdUnits.Get(unit), new Point(x, z)) { Formation = formation, Facing = Math.Atan2(-x, -z), Morale = 95 };
+            Session.World.State.Army.Add(new ArmyEntry { Company = company, Region = RegionId.Battlefield });
+            ((List<Company>)Session.World.CompaniesIn(RegionId.Battlefield)).Add(company);
+            return company;
+        }
+
+        private static void Send(IEnumerable<Company> group, CommandType type, double x, double z, int target = 0)
+        {
+            foreach (IGrouping<int, Company> side in group.GroupBy(c => c.OwnerId))
+            {
+                new Command { Type = type, RealmId = side.Key, X = x, Z = z, A = target, Companies = side.Select(c => c.Id).ToArray() }.Apply(Session.World);
+            }
+        }
+
+        private static MatchSettings Rules(RegionId theme, int opponents, int seed)
+        {
+            return new MatchSettings { AiOpponents = opponents, Players = 1, Seed = seed, Theme = theme, Wealth = 2 };
+        }
+
+        private IEnumerator Battle()
+        {
+            yield return Shot("menu_main");
+            foreach (string page in new[] { "single", "multi", "host", "settings" })
+            {
+                ShowFront(page);
+                yield return Shot("menu_" + page);
+            }
+            Session.Skirmish("Alaric", RegionId.Aurenhold, Rules(RegionId.Aurenhold, 1, 7));
+            yield return new WaitForSecondsRealtime(3);
+            yield return Shot("match_start");
+            Selection.Instance.SelectArmy();
+            Selection.Instance.SetFormation(Formation.Line);
+            Company guard = Session.World.CompaniesIn(Session.Land).First(c => c.OwnerId == 0);
+            View.Rig.JumpTo(guard.Position.X, guard.Position.Z, 205, 46);
+            yield return Shot("match_selected");
+            TogglePanel("Army");
+            yield return Shot("match_recruit");
+            TogglePanel("Army");
+            View.Rig.JumpTo(0, 6, 205, 210);
+            yield return Shot("match_overview");
+
+            // The meeting at the crossing: both armies with every arm.
+            var west = new List<Company> { Muster(0, "heavy_infantry", -26, -4), Muster(0, "infantry", -27, 7), Muster(0, "spearmen", -27, -15), Muster(0, "archers", -37, 0), Muster(0, "archers", -38, 10), Muster(0, "cavalry", -40, -20, Formation.Wedge), Muster(0, "catapult", -50, 4) };
+            var east = new List<Company> { Muster(1, "heavy_infantry", 26, 4), Muster(1, "infantry", 27, -7), Muster(1, "spearmen", 27, 15), Muster(1, "archers", 37, 0), Muster(1, "archers", 38, -10), Muster(1, "cavalry", 40, 20, Formation.Wedge), Muster(1, "catapult", 50, -4) };
+            Send(west.Concat(east), CommandType.AttackMove, 0, 0);
+            Selection.Instance.Companies.Replace(west.Select(c => c.Id));
+            View.Rig.JumpTo(0, 2, 205, 88);
+            yield return new WaitForSecondsRealtime(7);
+            yield return Shot("battle_clash");
+            yield return Measure("battle at the crossing");
+            View.Rig.JumpTo(0, 1, 218, 34);
+            yield return new WaitForSecondsRealtime(1);
+            yield return Shot("battle_close");
+            yield return new WaitForSecondsRealtime(5);
+            View.Rig.JumpTo(3, 0, 196, 52);
+            yield return Shot("battle_later");
+
+            // Open ground: horse against bows, spears against horse.
+            foreach (Company company in Session.World.CompaniesIn(Session.Land).ToArray()) company.Soldiers = 0;
+            yield return new WaitForSecondsRealtime(0.5f);
+            Point open = Clearing();
+            var riders = new List<Company> { Muster(0, "cavalry", open.X - 34, open.Z - 5, Formation.Wedge), Muster(0, "cavalry", open.X - 34, open.Z + 6, Formation.Wedge) };
+            var bows = new List<Company> { Muster(1, "archers", open.X + 8, open.Z - 5), Muster(1, "archers", open.X + 8, open.Z + 6) };
+            Send(riders, CommandType.AttackMove, open.X + 8, open.Z);
+            View.Rig.JumpTo(open.X, open.Z, 205, 48);
+            yield return new WaitForSecondsRealtime(3.4f);
+            yield return Shot("battle_charge");
+
+            // Storm of the enemy stronghold.
+            Building seat = Session.World.State.Realms[1].Kingdom.Buildings[0];
+            foreach (Company company in Session.World.CompaniesIn(Session.Land).ToArray()) company.Soldiers = 0;
+            seat.Health = 900;
+            var storm = new List<Company> { Muster(0, "ram", seat.X - 7, seat.Z + 34), Muster(0, "ram", seat.X + 7, seat.Z + 34), Muster(0, "catapult", seat.X, seat.Z + 62), Muster(0, "infantry", seat.X - 20, seat.Z + 40), Muster(0, "heavy_infantry", seat.X + 20, seat.Z + 40) };
+            Send(storm, CommandType.Siege, 0, 0, seat.Id);
+            View.Rig.JumpTo(seat.X, seat.Z + 14, 205, 88);
+            yield return new WaitForSecondsRealtime(9);
+            yield return Shot("battle_siege");
+            seat.Health = 8;
+            float patience = Time.realtimeSinceStartup + 20;
+            while (!Session.Match.Over && Time.realtimeSinceStartup < patience) yield return null;
+            yield return new WaitForSecondsRealtime(1.2f);
+            yield return Shot("match_victory");
+
+            foreach (RegionId theme in new[] { RegionId.Varkhen, RegionId.Thalmor, RegionId.Eldraeth, RegionId.Drakhmar })
+            {
+                Session.Skirmish("Alaric", theme, Rules(theme, 1, 20 + (int)theme));
+                View.Rig.JumpTo(0, 4, 205, 160);
+                yield return new WaitForSecondsRealtime(2.5f);
+                yield return Shot("field_" + theme.ToString().ToLowerInvariant());
+            }
+
+            // The heaviest case: eight kingdoms, all armies in the middle.
+            Session.Skirmish("Alaric", RegionId.Aurenhold, Rules(RegionId.Aurenhold, 7, 3));
+            yield return new WaitForSecondsRealtime(2);
+            string[] kinds = { "infantry", "spearmen", "archers", "heavy_infantry", "cavalry", "archers" };
+            var all = new List<Company>();
+            for (int owner = 0; owner < 8; owner += 1)
+            {
+                double angle = owner * Math.PI / 4 + 0.4;
+                for (int i = 0; i < kinds.Length; i += 1) all.Add(Muster(owner, kinds[i], Math.Sin(angle) * (52 + i / 3 * 10) + Math.Cos(angle) * (i % 3 - 1) * 9, Math.Cos(angle) * (52 + i / 3 * 10) - Math.Sin(angle) * (i % 3 - 1) * 9));
+            }
+            Send(all, CommandType.AttackMove, 0, 0);
+            View.Rig.JumpTo(0, 0, 205, 130);
+            yield return new WaitForSecondsRealtime(9);
+            yield return Shot("battle_eight");
+            yield return Measure($"eight kingdoms, {CompanyViews.Instance.SoldierCount} soldiers on the field");
+        }
+
+        // Level ground without trees or water.
+        private static Point Clearing()
+        {
+            var field = (BattlefieldTerrain)Session.Terrain;
+            for (int i = 0; i < 4000; i += 1)
+            {
+                double x = -70 + i % 71 * 2;
+                double z = -80 + i / 71 * 3;
+                bool good = true;
+                for (int k = 0; k <= 12 && good; k += 1)
+                {
+                    foreach (int side in new[] { -9, 0, 9 }) good &= field.WoodAt(x - 38 + k * 4, z + side) < 0.1 && !field.IsWater(x - 38 + k * 4, z + side) && field.TownDistance(x - 38 + k * 4, z + side) > 30 && field.RiverDistance(x - 38 + k * 4, z + side) > 14;
+                }
+                if (good) return new Point(x, z);
+            }
+            return new Point(-30, 0);
         }
 
         /// <summary>Founds a kingdom in another land, lets it grow for some weeks and takes two pictures.</summary>

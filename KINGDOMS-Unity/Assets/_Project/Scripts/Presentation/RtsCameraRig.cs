@@ -44,7 +44,8 @@ namespace Kingdoms.Presentation
             JumpTo(0, 0, 45, 90);
         }
 
-        public double Bounds { get; }
+        /// <summary>Half size of the ground the camera may look at. Changes with the map.</summary>
+        public double Bounds { get; set; }
 
         public double MinDistance { get; }
 

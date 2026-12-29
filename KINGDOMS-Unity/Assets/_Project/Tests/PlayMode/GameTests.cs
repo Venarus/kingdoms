@@ -24,6 +24,7 @@ namespace Kingdoms.Tests.PlayMode
         [UnitySetUp]
         public IEnumerator Open()
         {
+            GameSession.SkipTitle = true;
             yield return SceneManager.LoadSceneAsync("Aurenhold");
             yield return null;
             yield return null;
@@ -102,6 +103,109 @@ namespace Kingdoms.Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator TheMenuLeadsIntoABattleAndBack()
+        {
+            var hud = Object.FindFirstObjectByType<Hud>();
+            Session.ShowTitle();
+            yield return null;
+            Assert.AreEqual(GameMode.Title, Session.Mode);
+            foreach (string page in new[] { "single", "multi", "host", "rooms", "settings", "credits", "main" })
+            {
+                hud.ShowFront(page);
+                yield return null;
+                Assert.AreEqual(page, hud.FrontPage);
+            }
+            Session.Skirmish("Tester", RegionId.Thalmor, new MatchSettings { AiOpponents = 1, Seed = 7 });
+            for (int i = 0; i < 5; i += 1) yield return null;
+            Assert.AreEqual(GameMode.Match, Session.Mode);
+            Assert.AreEqual(RegionId.Battlefield, Session.Land);
+            Assert.AreEqual(RegionId.Thalmor, Session.Region);
+            // Buildings and men of both sides stand on the same field.
+            Assert.AreEqual(Session.World.State.Realms.Sum(r => r.Kingdom.Buildings.Count), Object.FindFirstObjectByType<BuildingViews>().Count);
+            Assert.AreEqual(68, CompanyViews.Instance.SoldierCount);
+            Assert.IsTrue(GameObject.Find("Land of Battlefield") != null);
+
+            // Enemies who meet strike, and every blow of the simulation is shown.
+            Company own = Session.World.CompaniesIn(Session.Land).First(c => c.OwnerId == 0 && !c.Definition.IsRanged);
+            Company enemy = Session.World.CompaniesIn(Session.Land).First(c => c.OwnerId == 1 && !c.Definition.IsRanged);
+            enemy.Position = new Point(own.Position.X, own.Position.Z + 6);
+            Game.Selection.Instance.Companies.Replace(new[] { own.Id });
+            Game.Selection.Instance.Command(CommandType.Attack, enemy.Id);
+            float until = Time.time + 6;
+            while (Time.time < until) yield return null;
+            Assert.IsTrue(own.Strikes > 1);
+            Assert.IsTrue(enemy.Soldiers < enemy.Definition.Soldiers || enemy.Wounds > 0);
+
+            // The fall of the enemy stronghold is announced.
+            Building seat = Session.World.State.Realms[1].Kingdom.Buildings[0];
+            Session.World.State.Realms[1].Kingdom.Buildings.Remove(seat);
+            Session.World.RunHours(1);
+            yield return null;
+            yield return null;
+            Assert.IsTrue(Session.Match.Over);
+            Assert.IsTrue(hud.ResultShown);
+            Session.ShowTitle();
+            yield return null;
+            yield return null;
+            Assert.IsTrue(GameObject.Find("Land of Battlefield") == null);
+            Assert.IsFalse(hud.ResultShown);
+        }
+
+        [UnityTest]
+        public IEnumerator AHostedRoomBecomesAMatch()
+        {
+            Session.ShowTitle();
+            Session.Host("Tester", new MatchSettings { Players = 2, AiOpponents = 1, Seed = 9 }, 27990);
+            float until = Time.realtimeSinceStartup + 8;
+            while (Session.Room == null && Time.realtimeSinceStartup < until) yield return null;
+            Assert.IsTrue(Session.Room != null && Session.IsHost);
+            using (var guest = new MatchClient("127.0.0.1", 27990, "Guest", string.Empty, Session.Catalog, _ => null))
+            {
+                while (guest.Room == null && Time.realtimeSinceStartup < until)
+                {
+                    guest.Update();
+                    yield return null;
+                }
+                guest.Choose(RegionId.Varkhen, true);
+                while (Session.StartMatch() != null && Time.realtimeSinceStartup < until)
+                {
+                    guest.Update();
+                    yield return null;
+                }
+                while ((Session.Mode != GameMode.Match || guest.World == null) && Time.realtimeSinceStartup < until)
+                {
+                    guest.Update();
+                    yield return null;
+                }
+                Assert.AreEqual(GameMode.Match, Session.Mode);
+                Assert.AreEqual(3, Session.World.State.Realms.Count);
+                Assert.AreEqual("Guest", guest.World.State.Realms[1].Name);
+                until = Time.realtimeSinceStartup + 5;
+                while (Time.realtimeSinceStartup < until)
+                {
+                    guest.Update();
+                    yield return null;
+                }
+                Assert.IsTrue(Session.Turn > 15);
+                // An order travels to the host and comes back to both.
+                Session.Issue(new Command { Type = CommandType.TaxRate, A = 3 });
+                until = Time.realtimeSinceStartup + 5;
+                while ((Session.Kingdom.TaxRate != 3 || guest.World.State.Realms[0].Kingdom.TaxRate != 3) && Time.realtimeSinceStartup < until)
+                {
+                    guest.Update();
+                    yield return null;
+                }
+                Assert.AreEqual(3, Session.Kingdom.TaxRate);
+                Assert.AreEqual(3, guest.World.State.Realms[0].Kingdom.TaxRate);
+                Assert.AreEqual(0, Session.Corrections);
+                Assert.AreEqual(0, guest.Corrections);
+            }
+            Session.LeaveMatch();
+            Session.ShowTitle();
+            yield return null;
+        }
+
+        [UnityTest]
         public IEnumerator EveryKingdomHasItsOwnLandAndArchitecture()
         {
             var land = Object.FindFirstObjectByType<RegionLand>();
@@ -167,7 +271,7 @@ namespace Kingdoms.Tests.PlayMode
             barracks.Phase = BuildingPhase.Active;
             for (int i = 0; i < 60; i += 1) kingdom.Citizens.Add(new Citizen(kingdom.TakeId()));
             foreach (string unit in new[] { "infantry", "spearmen", "archers", "cavalry" }) Assert.IsTrue(Session.Issue(new Command { Type = CommandType.Recruit, Text = unit }), unit);
-            Company[] own = Session.World.CompaniesIn(Session.Region).ToArray();
+            Company[] own = Session.World.CompaniesIn(Session.Land).ToArray();
             Assert.AreEqual(4, own.Length);
 
             Game.Selection.Instance.Companies.Replace(own.Select(c => c.Id));
@@ -177,7 +281,7 @@ namespace Kingdoms.Tests.PlayMode
             Session.SetSpeed(3);
             for (int i = 0; i < 240; i += 1) yield return null;
             Assert.IsTrue(own[0].Position.DistanceTo(before) > 3);
-            Assert.AreEqual(8 + 8 + 8 + 6, Object.FindFirstObjectByType<CompanyViews>().SoldierCount);
+            Assert.AreEqual(own.Sum(c => c.Soldiers), Object.FindFirstObjectByType<CompanyViews>().SoldierCount);
 
             Session.Issue(new Command { Type = CommandType.DeclareWar, A = 1 });
             WorldState world = Session.World.State;
@@ -252,19 +356,18 @@ namespace Kingdoms.Tests.PlayMode
         }
 
         [UnityTest]
-        public IEnumerator HostingOpensAMatchAndLeavingReturns()
+        public IEnumerator LeavingARoomReturnsToTheOwnGame()
         {
-            Session.Host("Tester", 2, 0);
+            WorldSimulation before = Session.World;
+            Session.Host("Tester", new MatchSettings { Players = 2 }, 27991);
             Assert.IsTrue(Session.InMatch);
-            for (int i = 0; i < 300 && Session.ConnectedPlayers == 0; i += 1) yield return null;
-            for (int i = 0; i < 60; i += 1) yield return null;
+            for (int i = 0; i < 600 && Session.Room == null; i += 1) yield return null;
             Assert.AreEqual(1, Session.ConnectedPlayers);
+            Assert.AreEqual("At least two kingdoms are needed.", Session.StartMatch());
             Assert.AreEqual(string.Empty, Session.MatchMessage);
-            Session.Issue(new Command { Type = CommandType.TaxRate, A = 3 });
-            for (int i = 0; i < 300 && Session.Kingdom.TaxRate != 3; i += 1) yield return null;
-            Assert.AreEqual(3, Session.Kingdom.TaxRate);
-            Session.StartNew(3);
+            Session.LeaveMatch();
             Assert.IsFalse(Session.InMatch);
+            Assert.AreSame(before, Session.World);
         }
     }
 }

@@ -24,6 +24,9 @@ namespace Kingdoms.World
             cos = Math.Cos(yaw);
         }
 
+        /// <summary>Sine of the turn, for placing a model on the rectangle.</summary>
+        public double Sin => sin;
+
         /// <summary>Position along the own X axis, or NaN outside.</summary>
         public double Along(double x, double z)
         {

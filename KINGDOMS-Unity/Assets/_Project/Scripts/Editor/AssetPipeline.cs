@@ -144,6 +144,7 @@ namespace Kingdoms.Editor
                 EditorUtility.SetDirty(material);
             }
             LoadOrCreate(MaterialFolder + "M_Ghost.mat", Shader.Find("KINGDOMS/Ghost")).enableInstancing = true;
+            LoadOrCreate(MaterialFolder + "M_Puff.mat", Shader.Find("KINGDOMS/Puff")).enableInstancing = true;
             return result;
         }
 
@@ -207,6 +208,7 @@ namespace Kingdoms.Editor
             library.heights = AssetDatabase.LoadAssetAtPath<TextAsset>(Imported + "layout/milestone_heights.json");
             library.water = materials["M_Water"];
             library.ground = materials["M_Ground"];
+            library.puff = AssetDatabase.LoadAssetAtPath<Material>(MaterialFolder + "M_Puff.mat");
             library.lava = materials["M_Lava"];
             library.ghost = AssetDatabase.LoadAssetAtPath<Material>(MaterialFolder + "M_Ghost.mat");
             EditorUtility.SetDirty(library);

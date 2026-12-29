@@ -35,15 +35,15 @@
 
 .topbar { position: absolute; left: 0; right: 0; top: 0; height: 52px; flex-direction: row; align-items: center; padding: 0 12px; border-width: 0 0 2px 0; }
 .realm { -unity-font-definition: url("project://database/Assets/_Project/ThirdParty/Fonts/Cinzel.ttf"); font-size: 22px; color: var(--gold); margin-right: 4px; }
-.date { width: 132px; margin-left: 12px; color: var(--muted); }
+.date { width: 112px; margin-left: 12px; color: var(--muted); }
 .goods { flex-direction: row; align-items: center; margin-right: 13px; }
 .goods-icon { width: 34px; height: 34px; margin-right: 2px; }
 .goods-value { min-width: 28px; font-size: 16px; }
 
 .tabs { position: absolute; left: 0; top: 66px; width: 92px; }
 .tab { width: 92px; height: 46px; margin: 0 0 3px 0; border-left-width: 0; font-size: 16px; }
-.side { position: absolute; left: 100px; top: 66px; width: 392px; bottom: 20px; }
-.context { position: absolute; left: 508px; right: 372px; bottom: 16px; min-height: 96px; }
+.side { position: absolute; left: 100px; top: 66px; width: 392px; bottom: 262px; }
+.context { position: absolute; left: 262px; right: 372px; bottom: 12px; min-height: 96px; }
 .news { position: absolute; right: 12px; bottom: 16px; width: 344px; }
 .news-line { white-space: normal; margin-bottom: 5px; font-size: 15px; }
 
@@ -69,7 +69,7 @@
 .menu { width: 380px; }
 .menu .button { height: 38px; font-size: 16px; }
 .box { position: absolute; border-width: 1px; border-color: var(--gold); background-color: rgba(224, 184, 108, 0.14); }
-.hint { position: absolute; left: 508px; right: 372px; bottom: 124px; -unity-text-align: middle-center; font-size: 16px; }
+.hint { position: absolute; left: 508px; right: 372px; top: 64px; text-shadow: 0 1px 4px rgba(0, 0, 0, 0.9); -unity-text-align: middle-center; font-size: 16px; }
 
 .unity-scroller--vertical { width: 10px; border-width: 0; background-color: rgba(0, 0, 0, 0.25); }
 .unity-scroller--vertical .unity-scroller__low-button, .unity-scroller--vertical .unity-scroller__high-button { display: none; }
@@ -81,3 +81,62 @@
 .menu .unity-label { color: var(--parchment); }
 .menu .unity-base-slider__dragger { background-color: var(--bronze); border-width: 0; }
 .menu .unity-base-text-field__input { background-color: var(--stone-light); color: var(--parchment); border-color: var(--line); border-radius: 0; }
+
+/* ---- battle ---- */
+.minimap { position: absolute; left: 0; bottom: 0; width: 248px; height: 248px; padding: 6px; }
+.minimap-picture { flex-grow: 1; border-width: 1px; border-color: var(--bronze); }
+.minimap-marks { flex-grow: 1; overflow: hidden; }
+.standings { position: absolute; right: 12px; top: 64px; width: 250px; padding: 8px 12px; }
+.unit { flex-direction: row; align-items: center; width: 206px; margin: 0 6px 4px 0; padding: 3px 6px; background-color: rgba(60, 52, 42, 0.6); border-width: 1px; border-color: var(--line); }
+.unit:hover { border-color: var(--gold); }
+.unit-icon { width: 46px; height: 46px; margin-right: 7px; }
+.role { white-space: normal; font-size: 13px; color: var(--muted); }
+.orders { margin-top: 3px; }
+.slim { padding: 3px 9px; margin: 1px 2px; }
+.tag { position: absolute; left: -46px; top: -13px; width: 92px; height: 26px; flex-direction: row; align-items: center; }
+.tag.chosen .tag-seal { border-color: rgb(255, 232, 150); border-width: 2px; }
+.tag-seal { width: 23px; height: 23px; border-width: 1px; border-color: rgba(12, 10, 8, 0.9); align-items: center; justify-content: center; }
+.tag-letter { -unity-font-definition: url("project://database/Assets/_Project/ThirdParty/Fonts/Cinzel.ttf"); font-size: 15px; color: rgb(255, 252, 240); -unity-font-style: bold; padding: 0; margin: 0; }
+.tag-bars { width: 42px; margin-left: 2px; }
+.tag-track { height: 7px; background-color: rgba(12, 10, 8, 0.82); border-width: 1px; border-color: rgba(12, 10, 8, 0.9); margin: 0 0 1px 0; }
+.tag-track.thin { height: 5px; }
+.tag-health { height: 100%; background-color: rgb(110, 200, 90); }
+.tag-morale { height: 100%; background-color: rgb(220, 178, 92); }
+.tag-count { font-size: 15px; margin-left: 4px; color: rgb(255, 250, 235); text-shadow: 0 1px 3px rgba(0, 0, 0, 1); }
+.place { position: absolute; left: -90px; top: -30px; width: 180px; align-items: stretch; padding: 0 45px; }
+.place-name { -unity-text-align: middle-center; font-size: 14px; margin: 0 -45px 2px -45px; color: rgb(255, 248, 228); text-shadow: 0 1px 4px rgba(0, 0, 0, 1); }
+.banner-name { position: absolute; left: -110px; top: -40px; width: 220px; -unity-text-align: middle-center; font-size: 15px; text-shadow: 0 1px 4px rgba(0, 0, 0, 1); }
+.result { width: 520px; align-items: center; padding: 26px 34px; border-color: var(--bronze); border-width: 2px; }
+.result-title { -unity-font-definition: url("project://database/Assets/_Project/ThirdParty/Fonts/Cinzel.ttf"); font-size: 58px; }
+.result-line { font-size: 19px; margin-bottom: 8px; white-space: normal; -unity-text-align: middle-center; }
+
+/* ---- main menu ---- */
+.front { position: absolute; left: 0; right: 0; top: 0; bottom: 0; color: var(--parchment); font-size: 16px; -unity-font-definition: url("project://database/Assets/_Project/ThirdParty/Fonts/Alegreya.ttf"); }
+.front-column { position: absolute; left: 0; top: 0; bottom: 0; width: 372px; padding: 60px 34px 24px 52px; background-color: rgba(18, 15, 12, 0.8); border-right-width: 2px; border-right-color: var(--bronze); }
+.front-title { -unity-font-definition: url("project://database/Assets/_Project/ThirdParty/Fonts/Cinzel.ttf"); font-size: 46px; color: var(--gold); margin: 0; padding: 0; }
+.front-motto { color: var(--muted); font-size: 17px; margin: 0 0 34px 2px; }
+.front-button { height: 46px; font-size: 20px; margin: 3px 0; -unity-text-align: middle-left; padding-left: 18px; background-color: rgba(46, 41, 35, 0.86); border-left-width: 3px; border-left-color: var(--bronze); }
+.front-button:hover { padding-left: 24px; border-left-color: var(--gold); }
+.front-section { -unity-font-definition: url("project://database/Assets/_Project/ThirdParty/Fonts/Cinzel.ttf"); font-size: 16px; color: var(--gold); margin-top: 26px; }
+.front-note { white-space: normal; color: var(--muted); margin-bottom: 6px; }
+.front-small { height: 32px; margin: 2px 0; -unity-text-align: middle-left; padding-left: 18px; }
+.front-sheet { position: absolute; left: 412px; top: 44px; width: 900px; max-height: 94%; padding: 20px 26px; border-color: var(--bronze); }
+.front-message { position: absolute; left: 412px; bottom: 20px; color: rgb(255, 214, 150); font-size: 18px; text-shadow: 0 1px 4px rgba(0, 0, 0, 1); }
+.front-start { height: 44px; font-size: 20px; padding: 0 30px; margin: 10px 12px 0 0; background-color: rgb(98, 74, 35); border-color: var(--gold); }
+.front-start:hover { background-color: rgb(128, 97, 46); }
+.front .unity-base-field { margin: 4px 0; max-width: 470px; }
+.front .unity-label { color: var(--parchment); }
+.front .unity-base-text-field__input { background-color: rgb(20, 18, 16); color: var(--parchment); border-color: var(--line); border-radius: 0; padding: 4px 8px; }
+.front .unity-base-slider__dragger { background-color: var(--bronze); border-width: 0; }
+.settings { width: 440px; }
+.people { width: 162px; height: 118px; margin: 3px; padding: 4px; align-items: center; justify-content: flex-end; }
+.people-icon { width: 128px; height: 82px; }
+.people-name { font-size: 17px; padding: 0; margin: 0; }
+.rules { align-items: flex-start; margin-top: 10px; }
+.rule { min-height: 32px; flex-wrap: wrap; }
+.rule-name { width: 92px; color: var(--muted); }
+.rule-value { min-width: 34px; -unity-text-align: middle-center; font-size: 17px; }
+.map-preview { width: 210px; height: 210px; margin-left: 14px; border-width: 2px; border-color: var(--bronze); flex-shrink: 0; }
+.map-start { position: absolute; width: 16px; height: 16px; margin: -8px 0 0 -8px; border-width: 2px; border-color: rgb(18, 15, 12); }
+.map-banner { position: absolute; width: 9px; height: 9px; margin: -4px 0 0 -4px; border-width: 1px; border-color: rgb(18, 15, 12); rotate: 45deg; }
+.seat-icon { width: 54px; height: 38px; margin-right: 8px; }

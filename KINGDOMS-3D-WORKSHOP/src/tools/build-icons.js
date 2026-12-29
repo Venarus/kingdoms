@@ -13,7 +13,7 @@ const page = await openPage({ width: 900, height: 700 });
 try {
   await page.open(`http://127.0.0.1:${server.address().port}/index.html?asset=SM_Barrel_A`);
   await page.evaluate('window.workshop.iconMode(256)');
-  const wanted = ASSETS.filter((a) => ['resource', 'building', 'character', 'siege'].includes(a.category) || a.id === 'SM_AUR_Castle_Tower_B');
+  const wanted = ASSETS.filter((a) => ['resource', 'building', 'character', 'siege'].includes(a.category) || a.id === 'SM_AUR_Castle_Tower_B' || a.id.includes('Stronghold'));
   for (const asset of wanted) {
     await page.evaluate(`window.workshop.show('${asset.id}', 0, { frame: true })`);
     if (asset.figure) await page.evaluate("window.workshop.pose('Idle', 0.1)");

@@ -54,6 +54,8 @@ export const MATERIALS = {
   M_Ground: { texture: 'Ground', tile: 70, ...stone },
   M_NeedlesSnow: { texture: 'NeedlesSnow', tile: 1, ...stone, mask: true },
   M_LeavesGold: { texture: 'LeavesGold', tile: 1, ...stone, mask: true },
+  // White cloth that the game dyes in the colour of its owner.
+  M_Flag: { tile: 1, color: [0.85, 0.85, 0.85], roughness: 0.85, metallic: 0, doubleSided: true },
   M_Snow: { tile: 1, color: [0.78, 0.82, 0.88], roughness: 0.72, metallic: 0 },
   M_Lava: { tile: 1, color: [0.25, 0.05, 0.015], roughness: 0.55, metallic: 0, emissive: [1, 0.22, 0.03] },
   M_Cloth: { texture: 'Cloth', tile: 0.5, ...stone },

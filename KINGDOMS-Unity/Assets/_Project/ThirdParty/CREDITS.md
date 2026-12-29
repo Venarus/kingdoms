@@ -36,3 +36,13 @@ All models, model textures and icons of the game are our own work from the Three
 | `ThirdParty/Sounds/Swing3.wav` | RPG Sound Pack: swing3.wav | artisticdude | CC0 1.0 | https://opengameart.org/content/rpg-sound-pack |
 | `ThirdParty/Textures/GrassDetail_BC.jpg` | Leafy Grass | Charlotte Baglioni | CC0 1.0 | https://polyhaven.com/a/leafy_grass |
 | `ThirdParty/Textures/GrassDetail_N.jpg` | Leafy Grass | Charlotte Baglioni | CC0 1.0 | https://polyhaven.com/a/leafy_grass |
+| `ThirdParty/Sounds/Bow1.wav` | Medieval sound effects, Weapon Textures: English Longbow Shoot, cut | Ben Jaszczak and Brian Nelson, submitted by MedicineStorm | CC0 1.0 | https://opengameart.org/content/medieval-sound-effects-weapon-textures |
+| `ThirdParty/Sounds/Bow2.wav` | Medieval sound effects, Weapon Textures: English Longbow Shoot, cut | Ben Jaszczak and Brian Nelson, submitted by MedicineStorm | CC0 1.0 | https://opengameart.org/content/medieval-sound-effects-weapon-textures |
+| `ThirdParty/Sounds/Bow3.wav` | Medieval sound effects, Weapon Textures: English Longbow Shoot, cut | Ben Jaszczak and Brian Nelson, submitted by MedicineStorm | CC0 1.0 | https://opengameart.org/content/medieval-sound-effects-weapon-textures |
+| `ThirdParty/Sounds/Clash4.wav` | Medieval sound effects, Weapon Impacts, cut | Ben Jaszczak and Brian Nelson, submitted by MedicineStorm | CC0 1.0 | https://opengameart.org/content/medieval-sound-effects-weapon-impacts |
+| `ThirdParty/Sounds/Clash5.wav` | Medieval sound effects, Weapon Impacts, cut | Ben Jaszczak and Brian Nelson, submitted by MedicineStorm | CC0 1.0 | https://opengameart.org/content/medieval-sound-effects-weapon-impacts |
+| `ThirdParty/Sounds/Clash6.wav` | Medieval sound effects, Weapon Impacts, cut | Ben Jaszczak and Brian Nelson, submitted by MedicineStorm | CC0 1.0 | https://opengameart.org/content/medieval-sound-effects-weapon-impacts |
+| `ThirdParty/Sounds/Horn.wav` | War Horns, cut | Eldritch Grim | CC0 1.0 | https://opengameart.org/content/war-horns |
+| `ThirdParty/Sounds/Rout.wav` | War Horns, cut | Eldritch Grim | CC0 1.0 | https://opengameart.org/content/war-horns |
+| `ThirdParty/Sounds/Shout.ogg` | Crowd Shouting | StarNinjas | CC0 1.0 | https://opengameart.org/content/crowd-shoutingspeaking-ambience |
+| `ThirdParty/Sounds/Crash.wav` | Falling masonry | Own work, synthesised for KINGDOMS | own | none |

@@ -88,6 +88,16 @@ Files: `exports/glb/<id>.glb`, shared textures in `exports/textures`.
 | `SM_DRA_Barracks_A` | Drakhmar barracks | building | 13.2 x 6.9 x 8.9 | 12296 / 1896 / 736 | 10 | pass |
 | `SM_DRA_Windmill_A` | Drakhmar mill | building | 7.2 x 10.5 x 6.7 | 6322 / 1576 / 998 | 7 | pass |
 | `SM_DRA_Castle_Tower_B` | Drakhmar watchtower | building | 5.8 x 12.1 x 6.5 | 3949 / 967 / 559 | 7 | pass |
+| `SM_AUR_Stronghold_A` | Sunhold, seat of Aurenhold | castle | 36.9 x 28.2 x 31.9 | 110110 / 34576 / 9919 | 13 | pass |
+| `SM_AUR_Market_A` | Aurenhold market | building | 10.5 x 3.2 x 8.4 | 10954 / 6448 / 1276 | 12 | pass |
+| `SM_VAR_Market_A` | Varkhen market | building | 10.5 x 3.2 x 8.4 | 10954 / 6448 / 1276 | 11 | pass |
+| `SM_THA_Market_A` | Thalmor market | building | 10.5 x 3.2 x 8.4 | 10954 / 6448 / 1276 | 12 | pass |
+| `SM_ELD_Market_A` | Eldraeth market | building | 10.5 x 3.2 x 8.4 | 10954 / 6448 / 1276 | 9 | pass |
+| `SM_DRA_Market_A` | Drakhmar market | building | 10.5 x 3.2 x 8.4 | 10954 / 6448 / 1276 | 10 | pass |
+| `SM_Ruin_Shrine_A` | Shrine of Aetheryn, ruined | prop | 8.8 x 5.3 x 8.8 | 1624 / 790 / 658 | 4 | pass |
+| `SM_Ruin_Tower_A` | Ruined watchtower | castle | 6.8 x 7.4 x 8.0 | 4664 / 852 / 396 | 4 | pass |
+| `SM_Banner_A` | Banner to be held | flag | 3.7 x 9.4 x 0.6 | 204 / 70 / 44 | 3 | pass |
+| `SM_Standard_A` | Standard of a company | flag | 1.3 x 3.9 x 0.2 | 204 / 70 / 44 | 3 | pass |
 | `SM_Scaffold_4m` | Scaffolding module, 4 m | prop | 4.6 x 5.5 x 1.7 | 1100 / 300 / 300 | 2 | pass |
 | `SM_Barrel_A` | Barrel | prop | 0.7 x 0.9 x 0.7 | 518 / 296 / 78 | 2 | pass |
 | `SM_Crate_A` | Crate | prop | 0.8 x 0.8 x 0.8 | 540 / 156 / 12 | 2 | pass |

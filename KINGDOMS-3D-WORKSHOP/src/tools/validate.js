@@ -8,7 +8,7 @@ import { MATERIALS } from '../materials/library.js';
 import { TEXTURE_DIR } from './paths.js';
 
 const HEIGHT_LIMITS = {
-  building: [3, 26], castle: [6, 42], character: [1.2, 3.4], resource: [0.2, 1.2], siege: [1.5, 6], prop: [0.3, 5.7], vegetation: [0.3, 24], environment: [0.8, 9], terrain: [0, 40],
+  building: [3, 26], castle: [6, 42], character: [1.2, 3.4], resource: [0.2, 1.2], flag: [2, 11], siege: [1.5, 6], prop: [0.3, 5.7], vegetation: [0.3, 24], environment: [0.8, 9], terrain: [0, 40],
 };
 const FOLIAGE = new Set(['M_LeavesOak', 'M_LeavesBirch', 'M_NeedlesPine', 'M_NeedlesSnow', 'M_LeavesGold', 'M_Grass', 'M_Wheat']);
 const COMPONENTS = { SCALAR: 1, VEC2: 2, VEC3: 3, VEC4: 4 };
@@ -160,7 +160,8 @@ export async function validateGlb(id, buffer) {
     const height = max[1] - Math.max(min[1], asset.origin === 'free' ? min[1] : 0);
     if (height < low - 1e-6 || height > high) errors.push(`Height ${height.toFixed(2)} m is outside ${low}..${high} m for ${asset.category}`);
     if (!asset.origin && (min[1] < -1.3 || min[1] > 0.06)) errors.push(`Origin is not on the ground: lowest point ${min[1].toFixed(2)} m`);
-    if (asset.origin !== 'free') {
+    // A flag hangs to one side of its pole.
+    if (asset.origin !== 'free' && asset.origin !== 'pole') {
       for (const axis of [0, 2]) {
         const offset = Math.abs(max[axis] + min[axis]) / 2;
         // Weapons and packs reach out to one side.

@@ -14,10 +14,10 @@ const stoneSet = (rubble, wall, block, roof, banner) => ({
 });
 
 export const PALETTES = {
-  VAR: { ...stoneSet('M_VAR_Granite', 'M_VAR_Granite', 'M_VAR_Block', 'M_VAR_Shingle', 'M_VAR_Banner'), M_AUR_Plaster: 'M_VAR_Log', M_Thatch: 'M_VAR_Shingle' },
-  THA: { ...stoneSet('M_THA_Stone', 'M_THA_Limewash', 'M_THA_Block', 'M_THA_Tile', 'M_THA_Banner'), M_AUR_Plaster: 'M_THA_Limewash', M_Planks: 'M_THA_Planks' },
-  ELD: { ...stoneSet('M_ELD_Stone', 'M_ELD_Stone', 'M_ELD_Stone', 'M_ELD_Leaf', 'M_ELD_Banner'), M_AUR_Plaster: 'M_ELD_Wood', M_Timber: 'M_ELD_Wood', M_Planks: 'M_ELD_Wood' },
-  DRA: { ...stoneSet('M_DRA_Basalt', 'M_DRA_Basalt', 'M_DRA_Block', 'M_DRA_Metal', 'M_DRA_Banner'), M_AUR_Plaster: 'M_DRA_Basalt', M_Timber: 'M_Iron' },
+  VAR: { ...stoneSet('M_VAR_Granite', 'M_VAR_Granite', 'M_VAR_Block', 'M_VAR_Shingle', 'M_VAR_Banner'), M_AUR_Plaster: 'M_VAR_Log', M_Thatch: 'M_VAR_Shingle', M_Canvas: 'M_Cloth' },
+  THA: { ...stoneSet('M_THA_Stone', 'M_THA_Limewash', 'M_THA_Block', 'M_THA_Tile', 'M_THA_Banner'), M_AUR_Plaster: 'M_THA_Limewash', M_Planks: 'M_THA_Planks', M_Canvas: 'M_Cloth' },
+  ELD: { ...stoneSet('M_ELD_Stone', 'M_ELD_Stone', 'M_ELD_Stone', 'M_ELD_Leaf', 'M_ELD_Banner'), M_AUR_Plaster: 'M_ELD_Wood', M_Timber: 'M_ELD_Wood', M_Planks: 'M_ELD_Wood', M_Canvas: 'M_ELD_Leaf' },
+  DRA: { ...stoneSet('M_DRA_Basalt', 'M_DRA_Basalt', 'M_DRA_Block', 'M_DRA_Metal', 'M_DRA_Banner'), M_AUR_Plaster: 'M_DRA_Basalt', M_Timber: 'M_Iron', M_Canvas: 'M_DRA_Metal' },
 };
 
 const TEAL = [0.3, 0.62, 0.66];

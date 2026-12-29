@@ -47,22 +47,22 @@ MonoBehaviour:
     displayName: Frostgard, seat of Varkhen
     category: castle
     prefab: {fileID: 1956177931866172324, guid: a70efda9bfa37c748887a8bfc4217895, type: 3}
-    icon: {fileID: 0}
+    icon: {fileID: 2800000, guid: 4495616c9acc36b4f9e49035e261de80, type: 3}
   - id: SM_THA_Stronghold_A
     displayName: Harbour palace of Thalmor
     category: castle
     prefab: {fileID: 7223106963681664058, guid: acb3dcf8e247696409c5b4d3a91d436a, type: 3}
-    icon: {fileID: 0}
+    icon: {fileID: 2800000, guid: 117c3638d8305684db52de922fd9dff6, type: 3}
   - id: SM_ELD_Stronghold_A
     displayName: The First Tree of Eldraeth
     category: castle
     prefab: {fileID: 6230587956719481013, guid: 8a45ca38852267d438e0557ac9a96570, type: 3}
-    icon: {fileID: 0}
+    icon: {fileID: 2800000, guid: cfb0f2d7322dd414687d7577932f1a0e, type: 3}
   - id: SM_DRA_Stronghold_A
     displayName: The Ember Gate of Drakhmar
     category: castle
     prefab: {fileID: 7332531477630396311, guid: f5e6e942c63c7a14a914410294c0dcbd, type: 3}
-    icon: {fileID: 0}
+    icon: {fileID: 2800000, guid: 363c5b6b926fbe04799ad6ffb1837d6e, type: 3}
   - id: SM_AUR_House_Small_A
     displayName: Peasant cottage, thatched
     category: building
@@ -423,6 +423,56 @@ MonoBehaviour:
     category: building
     prefab: {fileID: 8836077220689160591, guid: 5f82aa378129fc84b97a89b27994c321, type: 3}
     icon: {fileID: 2800000, guid: 8104c52b93862c54da37ad77c8064866, type: 3}
+  - id: SM_AUR_Stronghold_A
+    displayName: Sunhold, seat of Aurenhold
+    category: castle
+    prefab: {fileID: 1393436578630676755, guid: c929d434488540e4ab47303f3f7cd14b, type: 3}
+    icon: {fileID: 2800000, guid: 6fef5868ba8808d48950c255b2f99d0f, type: 3}
+  - id: SM_AUR_Market_A
+    displayName: Aurenhold market
+    category: building
+    prefab: {fileID: 9040185057434051434, guid: 59f41c04d9c35244582ab83e31beb11b, type: 3}
+    icon: {fileID: 2800000, guid: 4b6c72e8051169d47ba99ecf6004f60e, type: 3}
+  - id: SM_VAR_Market_A
+    displayName: Varkhen market
+    category: building
+    prefab: {fileID: 7657635516884424006, guid: 5a33e3da2d80c0a46baaf809573b00ab, type: 3}
+    icon: {fileID: 2800000, guid: 056292db930aff342918d9e46ea9e348, type: 3}
+  - id: SM_THA_Market_A
+    displayName: Thalmor market
+    category: building
+    prefab: {fileID: 5521168919775133023, guid: dfba396fbd054f54792398625e90942c, type: 3}
+    icon: {fileID: 2800000, guid: 4362df93d2a8dec439b3efb4ecc9d834, type: 3}
+  - id: SM_ELD_Market_A
+    displayName: Eldraeth market
+    category: building
+    prefab: {fileID: 8064034408805083487, guid: 5e217c448bd6f964483020b3978f9561, type: 3}
+    icon: {fileID: 2800000, guid: 02e0cf3977cf2364088d712fa8b98e10, type: 3}
+  - id: SM_DRA_Market_A
+    displayName: Drakhmar market
+    category: building
+    prefab: {fileID: 1284867870370643380, guid: 9c6b58ae230706741a987d29d7b1b195, type: 3}
+    icon: {fileID: 2800000, guid: d129603f32da85e4598706698dafb067, type: 3}
+  - id: SM_Ruin_Shrine_A
+    displayName: Shrine of Aetheryn, ruined
+    category: prop
+    prefab: {fileID: 7664617011857830990, guid: 35ce26eaa5947334a9545521a040fd35, type: 3}
+    icon: {fileID: 0}
+  - id: SM_Ruin_Tower_A
+    displayName: Ruined watchtower
+    category: castle
+    prefab: {fileID: 6788021252963650879, guid: 2eae7142d96b86b45b17405b80c181a2, type: 3}
+    icon: {fileID: 0}
+  - id: SM_Banner_A
+    displayName: Banner to be held
+    category: flag
+    prefab: {fileID: 3896484767663188237, guid: 2535e47a73115a043b88eb1d4f9f67e4, type: 3}
+    icon: {fileID: 0}
+  - id: SM_Standard_A
+    displayName: Standard of a company
+    category: flag
+    prefab: {fileID: 4547500115210036599, guid: a5a69bd69a105ab4caffaa2dfc765c2a, type: 3}
+    icon: {fileID: 0}
   - id: SM_Scaffold_4m
     displayName: Scaffolding module, 4 m
     category: prop
@@ -847,6 +897,7 @@ MonoBehaviour:
   water: {fileID: 2100000, guid: 01fda09a6ee2ae840b95d3adaa516fac, type: 2}
   ghost: {fileID: 2100000, guid: 1b86b778adcf4974381220a72c645a28, type: 2}
   ground: {fileID: 2100000, guid: 934a25a6c37e85149bb2beb8774831ed, type: 2}
+  puff: {fileID: 2100000, guid: bca2165b0725af941bdee180490e4bf1, type: 2}
   lava: {fileID: 2100000, guid: cc3f192f3629ec74a9d9e185f3f6e32e, type: 2}
   landmarks:
   - x: 17.5

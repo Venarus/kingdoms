@@ -15,6 +15,11 @@ namespace Kingdoms.Game
         Place,
         Order,
         Page,
+        Rout,
+        Crash,
+        Chop,
+        Bow,
+        Horn,
     }
 
     /// <summary>
@@ -40,11 +45,14 @@ namespace Kingdoms.Game
         private int nextTune;
         private float dangerUntil;
         private float nextClash;
+        private float nextShout;
         private float nextHammer;
         private float nextAnvil;
         private float fade = 1;
         private AudioClip wanted;
         private int newsSeen;
+        private Vector3 focus;
+        private float closeness = 0.5f;
 
         public static AudioDirector Instance { get; private set; }
 
@@ -98,8 +106,34 @@ namespace Kingdoms.Game
                 case Sound.Place: Instance.Effect("Hammer", 0.9f); break;
                 case Sound.Order: Instance.Effect("March" + UnityEngine.Random.Range(1, 3), 0.55f); break;
                 case Sound.Page: Instance.Effect("Page", 0.4f); break;
-                default: throw new ArgumentOutOfRangeException(nameof(sound));
+                case Sound.Horn: Instance.Effect("Horn", 0.85f); break;
+                default: Play(sound, Instance.focus); break;
             }
+        }
+
+        /// <summary>A sound at a place: quieter from afar, silent beyond the edge of the picture.</summary>
+        public static void Play(Sound sound, Vector3 place)
+        {
+            if (Instance == null) return;
+            float near = Nearness(place.x, place.z, Instance.focus) * Instance.closeness;
+            switch (sound)
+            {
+                case Sound.Rout: Instance.Effect("Rout", near * 0.6f); break;
+                case Sound.Crash: Instance.Effect("Crash", near); break;
+                case Sound.Chop: Instance.Effect("Hammer", near * 0.7f); break;
+                case Sound.Bow: Instance.Effect("Bow" + UnityEngine.Random.Range(1, 4), near * 0.7f); break;
+            }
+        }
+
+        /// <summary>The noise of one blow of a company, at the moment it is struck.</summary>
+        public static void Strike(UnitDefinition unit, Vector3 place)
+        {
+            if (Instance == null) return;
+            float near = Nearness(place.x, place.z, Instance.focus) * Instance.closeness;
+            if (near < 0.03f) return;
+            if (unit.Blast > 0) Instance.Effect("Door", near * 0.8f);
+            else if (unit.IsRanged) Instance.Effect("Bow" + UnityEngine.Random.Range(1, 4), near * 0.75f);
+            else Instance.Effect("Swing" + UnityEngine.Random.Range(1, 4), near * 0.5f);
         }
 
         private void Awake()
@@ -112,7 +146,7 @@ namespace Kingdoms.Game
             ambience = Source(true);
             ambience.clip = forest;
             ambience.Play();
-            voices = new AudioSource[10];
+            voices = new AudioSource[18];
             for (int i = 0; i < voices.Length; i += 1) voices[i] = Source(false);
         }
 
@@ -135,10 +169,10 @@ namespace Kingdoms.Game
             GameSession session = GameSession.Instance;
             if (session == null || Camera.main == null) return;
             StrategyCamera view = Camera.main.GetComponent<StrategyCamera>();
-            Vector3 focus = view != null ? new Vector3((float)view.Rig.X, 0, (float)view.Rig.Z) : Vector3.zero;
-            float closeness = view != null ? Mathf.Clamp01(1.25f - (float)view.Rig.Distance / 150) : 0.5f;
+            focus = view != null ? new Vector3((float)view.Rig.X, 0, (float)view.Rig.Z) : Vector3.zero;
+            closeness = view != null ? Mathf.Clamp01(1.25f - (float)view.Rig.Distance / 150) : 0.5f;
             bool night = session.Kingdom.HourOfDay < 6 || session.Kingdom.HourOfDay > 20;
-            AudioClip land = AmbienceOf(session.Region);
+            AudioClip land = AmbienceOf((session.Terrain as ILandscape)?.Theme ?? session.Land);
             if (ambience.clip != land)
             {
                 ambience.clip = land;
@@ -147,17 +181,17 @@ namespace Kingdoms.Game
             ambience.volume = EffectVolume * Mathf.Lerp(0.18f, 0.5f, closeness) * (night ? 0.45f : 1);
             if (session.TimeScale > 0)
             {
-                Battle(session, focus, closeness);
-                Labour(session, focus, closeness);
+                Battle(session);
+                Labour(session);
             }
             Listen(session);
             Conduct();
         }
 
-        private void Battle(GameSession session, Vector3 focus, float closeness)
+        private void Battle(GameSession session)
         {
             float loudest = 0;
-            foreach (Company company in session.World.CompaniesIn(session.Region))
+            foreach (Company company in session.World.CompaniesIn(session.Land))
             {
                 if (!company.Fighting) continue;
                 if (company.OwnerId == GameSession.Player || session.World.State.Diplomacy.AtWar(company.OwnerId, GameSession.Player)) dangerUntil = Time.unscaledTime + 9;
@@ -165,11 +199,14 @@ namespace Kingdoms.Game
             }
             if (loudest < 0.05f || Time.unscaledTime < nextClash) return;
             nextClash = Time.unscaledTime + UnityEngine.Random.Range(0.07f, 0.24f);
-            string[] choice = { "Clash1", "Clash2", "Clash3", "Swing1", "Swing2", "Swing3" };
-            Effect(choice[UnityEngine.Random.Range(0, choice.Length)], loudest * closeness * 0.75f);
+            string[] choice = { "Clash1", "Clash2", "Clash3", "Clash4", "Clash5", "Clash6" };
+            Effect(choice[UnityEngine.Random.Range(0, choice.Length)], loudest * closeness * 0.7f);
+            if (Time.unscaledTime < nextShout) return;
+            nextShout = Time.unscaledTime + UnityEngine.Random.Range(13f, 22f);
+            Effect("Shout", loudest * closeness * 0.4f);
         }
 
-        private void Labour(GameSession session, Vector3 focus, float closeness)
+        private void Labour(GameSession session)
         {
             if (!Population.PopulationSystem.IsWorkHour(session.Kingdom.HourOfDay)) return;
             float site = 0;
@@ -202,7 +239,8 @@ namespace Kingdoms.Game
             if (!more || news.Count == 0) return;
             WorldNews last = news[news.Count - 1];
             string own = session.Realm.Name;
-            if (last.Text.EndsWith($"submits to {own} and pays tribute.") && victory != null)
+            bool won = session.Match != null && session.Match.Over && session.Match.Winners.Contains(GameSession.Player);
+            if ((won || last.Text.EndsWith($"submits to {own} and pays tribute.")) && victory != null)
             {
                 music.Stop();
                 music.clip = victory;

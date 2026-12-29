@@ -33,10 +33,8 @@ namespace Kingdoms.Game
         {
             GameSession session = GameSession.Instance;
             if (session == null) return;
-            Vector2 centre = session.Library.villageCentre;
-            Rig.JumpTo(centre.x, centre.y, 205, 95);
-            ground = (float)session.Terrain.HeightAt(centre.x, centre.y);
             session.WorldChanged += ShowKingdom;
+            ShowKingdom();
             Apply();
         }
 
@@ -45,16 +43,44 @@ namespace Kingdoms.Game
             if (GameSession.Instance != null) GameSession.Instance.WorldChanged -= ShowKingdom;
         }
 
-        // A player in another region starts at the own warehouse.
+        // Every new game begins with a look at the own town.
         private void ShowKingdom()
         {
             GameSession session = GameSession.Instance;
+            if (session.Corrected) return;
+            Rig.Bounds = session.Terrain.HalfSize;
             Core.Building store = session.Kingdom.Buildings.Find(b => b.IsWarehouse);
-            if (session.Region != World.RegionId.Aurenhold && store != null) Focus(session.OnGround(store.X, store.Z), 95);
+            if (session.Mode == GameMode.Match && store != null)
+            {
+                Rig.JumpTo(store.X, store.Z + store.SizeZ / 2 + 6, 205, 105);
+                ground = (float)session.Terrain.HeightAt(Rig.X, Rig.Z);
+            }
+            else if (session.Land == World.RegionId.Aurenhold)
+            {
+                Vector2 centre = session.Library.villageCentre;
+                Rig.JumpTo(centre.x, centre.y, 205, 95);
+                ground = (float)session.Terrain.HeightAt(centre.x, centre.y);
+            }
+            else if (store != null) Focus(session.OnGround(store.X, store.Z), 95);
+        }
+
+        // Slow flight around the castle behind the main menu.
+        private void Drift()
+        {
+            float t = Time.unscaledTime * 0.035f;
+            Vector3 centre = new Vector3(0, 9, -12);
+            float yaw = 205 + 34 * Mathf.Sin(t);
+            Quaternion look = Quaternion.Euler(19 + 3 * Mathf.Sin(t * 0.7f), yaw, 0);
+            transform.SetPositionAndRotation(centre + new Vector3(-9, 0, 0) - look * Vector3.forward * (92 + 10 * Mathf.Sin(t * 1.3f)), look);
         }
 
         private void LateUpdate()
         {
+            if (GameSession.Instance != null && GameSession.Instance.Mode == GameMode.Title)
+            {
+                Drift();
+                return;
+            }
             float dt = Time.unscaledDeltaTime;
             Keyboard keyboard = Keyboard.current;
             Mouse mouse = Mouse.current;
@@ -91,8 +117,9 @@ namespace Kingdoms.Game
         private void Apply()
         {
             CameraPose pose = Rig.GetPose(ground);
+            Vector3 tremble = Effects.Instance != null ? Random.insideUnitSphere * (Effects.Instance.Shake * 0.5f) : Vector3.zero;
             transform.SetPositionAndRotation(
-                new Vector3((float)pose.X, (float)pose.Y, (float)pose.Z),
+                new Vector3((float)pose.X, (float)pose.Y, (float)pose.Z) + tremble,
                 Quaternion.Euler((float)pose.PitchDegrees, (float)pose.YawDegrees, 0));
         }
     }

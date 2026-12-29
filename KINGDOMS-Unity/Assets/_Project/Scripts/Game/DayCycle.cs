@@ -45,6 +45,9 @@ namespace Kingdoms.Game
             if (session == null || sun == null) return;
             float ticks = session.World.State.Tick % World.WorldSimulation.TicksPerHour / (float)World.WorldSimulation.TicksPerHour;
             float target = session.Kingdom.HourOfDay + ticks;
+            // A match lasts many short days; its light only wanders slowly from morning to evening and back.
+            if (session.Mode == GameMode.Match) target = 12.4f - 4.6f * Mathf.Cos(session.World.State.Tick * 0.1f / 420 * Mathf.PI);
+            if (session.Mode == GameMode.Title) target = 17.1f;
             float gap = Mathf.Repeat(target - hour + 12, 24) - 12;
             hour = Mathf.Repeat(hour + gap * (1 - Mathf.Exp(-3 * Time.unscaledDeltaTime)), 24);
             Apply(hour);

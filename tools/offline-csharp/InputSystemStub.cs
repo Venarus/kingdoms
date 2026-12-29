@@ -25,6 +25,12 @@ namespace UnityEngine.InputSystem
     public sealed class Keyboard
     {
         public static Keyboard current;
-        public ButtonStub dKey, aKey, wKey, sKey, qKey, eKey, rKey, bKey, rightArrowKey, leftArrowKey, upArrowKey, downArrowKey, escapeKey, spaceKey, shiftKey, ctrlKey, digit1Key, digit2Key, digit3Key;
+        public ButtonStub dKey, aKey, wKey, sKey, qKey, eKey, rKey, bKey, rightArrowKey, leftArrowKey, upArrowKey, downArrowKey, escapeKey, spaceKey, shiftKey, ctrlKey, digit1Key, digit2Key, digit3Key, fKey, gKey, hKey, xKey, tabKey;
+        public ButtonStub this[Key key] => null;
+    }
+
+    public enum Key
+    {
+        Digit1,
     }
 }

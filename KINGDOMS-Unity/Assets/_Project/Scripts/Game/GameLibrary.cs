@@ -24,6 +24,7 @@ namespace Kingdoms.Game
         public Material water;
         public Material ghost;
         public Material ground;
+        public Material puff;
         public Material lava;
 
         /// <summary>Footprints of castle and landmarks: x, z, size x, size z, yaw in degrees.</summary>

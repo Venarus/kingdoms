@@ -16,6 +16,11 @@ namespace Kingdoms.Game
 
         private readonly Dictionary<int, Walker> walkers = new Dictionary<int, Walker>();
         private readonly List<int> gone = new List<int>();
+        private readonly HashSet<int> alive = new HashSet<int>();
+
+        // The kingdom whose people are being moved right now, and its stronghold in a match.
+        private KingdomState kingdom;
+        private Building seat;
 
         private sealed class Walker
         {
@@ -48,10 +53,30 @@ namespace Kingdoms.Game
         private void Update()
         {
             GameSession session = GameSession.Instance;
-            KingdomState kingdom = session.Kingdom;
             float dt = Time.deltaTime * session.TimeScale;
-            var alive = new HashSet<int>();
-            for (int i = 0; i < kingdom.Citizens.Count && i < MaxVisible; i += 1)
+            alive.Clear();
+            Walk(session, session.Realm, dt);
+            foreach (Realm realm in session.World.State.Realms)
+            {
+                if (realm != session.Realm && realm.Land == session.Land && !realm.Defeated) Walk(session, realm, dt);
+            }
+            gone.Clear();
+            foreach (int id in walkers.Keys)
+            {
+                if (!alive.Contains(id)) gone.Add(id);
+            }
+            foreach (int id in gone)
+            {
+                Destroy(walkers[id].Model);
+                walkers.Remove(id);
+            }
+        }
+
+        private void Walk(GameSession session, Realm realm, float dt)
+        {
+            kingdom = realm.Kingdom;
+            seat = kingdom.Buildings.Find(b => b.Definition.Id == AurenholdBuildings.Stronghold);
+            for (int i = 0; i < kingdom.Citizens.Count && alive.Count < MaxVisible; i += 1)
             {
                 Citizen citizen = kingdom.Citizens[i];
                 alive.Add(citizen.Id);
@@ -64,16 +89,6 @@ namespace Kingdoms.Game
                 }
                 Direct(session, citizen, walker);
                 Move(session, citizen, walker, dt);
-            }
-            gone.Clear();
-            foreach (int id in walkers.Keys)
-            {
-                if (!alive.Contains(id)) gone.Add(id);
-            }
-            foreach (int id in gone)
-            {
-                Destroy(walkers[id].Model);
-                walkers.Remove(id);
             }
         }
 
@@ -101,10 +116,10 @@ namespace Kingdoms.Game
             }
         }
 
-        private static Vector3 EntryPoint(GameSession session, Citizen citizen)
+        private Vector3 EntryPoint(GameSession session, Citizen citizen)
         {
-            Building home = session.Kingdom.FindBuilding(citizen.HomeId);
-            return home != null ? Door(session, home, citizen.Id) : session.OnGround(session.Library.villageCentre.x, session.Library.villageCentre.y);
+            Building home = kingdom.FindBuilding(citizen.HomeId);
+            return home != null ? Door(session, home, citizen.Id) : Square(session, citizen.Id);
         }
 
         /// <summary>A place in front of a building; people beside each other, not in each other.</summary>
@@ -120,7 +135,6 @@ namespace Kingdoms.Game
 
         private void Direct(GameSession session, Citizen citizen, Walker walker)
         {
-            KingdomState kingdom = session.Kingdom;
             string goal;
             Vector3 target;
             Building work = kingdom.FindBuilding(citizen.WorkplaceId);
@@ -154,16 +168,18 @@ namespace Kingdoms.Game
             walker.Goal = goal;
             walker.Path.Clear();
             Vector3 from = walker.Model.transform.position;
-            List<Point> route = session.World.Paths(GameSession.Instance.Region).Find(new Point(from.x, from.z), new Point(target.x, target.z));
+            List<Point> route = session.World.Paths(session.Land).Find(new Point(from.x, from.z), new Point(target.x, target.z));
             if (route == null) return;
             foreach (Point corner in route) walker.Path.Add(session.OnGround(corner.X, corner.Z));
         }
 
-        private static Vector3 Square(GameSession session, int seed)
+        private Vector3 Square(GameSession session, int seed)
         {
             float angle = seed * 2.39996f;
             float radius = 3 + seed * 37 % 80 / 10f;
-            Vector2 centre = session.Library.villageCentre;
+            Building store = kingdom.Buildings.Count > 0 ? kingdom.Buildings[0] : null;
+            Vector2 centre = seat != null ? new Vector2((float)seat.X, (float)(seat.Z + seat.SizeZ / 2) + 14)
+                : session.Region == RegionId.Aurenhold || store == null ? session.Library.villageCentre : new Vector2((float)store.X + 14, (float)store.Z + 10);
             return session.OnGround(centre.x + Mathf.Sin(angle) * radius, centre.y + Mathf.Cos(angle) * radius);
         }
 

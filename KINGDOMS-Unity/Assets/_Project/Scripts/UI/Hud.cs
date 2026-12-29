@@ -15,7 +15,8 @@ namespace Kingdoms.UI
     [RequireComponent(typeof(UIDocument))]
     public sealed class Hud : MonoBehaviour
     {
-        private const int NewsShown = 4;
+        private const int NewsShown = 3;
+        private static readonly string[] MatchPanels = { "Build", "Army", "Kingdom", "Envoys", "Trade" };
 
         private static readonly ResourceType[] ShownGoods =
         {
@@ -40,6 +41,15 @@ namespace Kingdoms.UI
         private Label people;
         private Label mood;
         private Menu menu;
+        private FrontMenu front;
+        private FieldLabels field;
+        private SmallMap map;
+        private VisualElement hudRoot;
+        private VisualElement standings;
+        private VisualElement result;
+        private VisualElement speedRow;
+        private string standingsSignature = string.Empty;
+        private bool watching;
         private Panels panels;
         private string open;
         private string signature = string.Empty;
@@ -51,6 +61,13 @@ namespace Kingdoms.UI
         public string OpenPanel => open;
 
         public bool MenuOpen => menu.IsOpen;
+
+        /// <summary>Opens a page of the main menu. For tours and tests.</summary>
+        public void ShowFront(string page) => front.Show(page);
+
+        public string FrontPage => front.Screen;
+
+        public bool ResultShown => result.style.display == DisplayStyle.Flex;
 
         public void Configure(StyleSheet sheet, StrategyCamera view)
         {
@@ -91,13 +108,20 @@ namespace Kingdoms.UI
             KingdomState kingdom = session.Kingdom;
             foreach (KeyValuePair<ResourceType, Label> item in goods) item.Value.text = (item.Key == ResourceType.Gold ? kingdom.Gold : kingdom.Stored(item.Key)).ToString();
             realmName.text = session.Realm.Name;
-            date.text = $"Day {kingdom.Day + 1}, {kingdom.HourOfDay:00}:00";
-            people.text = $"{kingdom.Citizens.Count} people, {PopulationSystem.FreeHousing(kingdom)} free homes";
+            int seconds = (int)(session.World.State.Tick * WorldSimulation.TickSeconds);
+            date.text = session.Match != null ? $"{seconds / 60:00}:{seconds % 60:00}" : $"Day {kingdom.Day + 1}, {kingdom.HourOfDay:00}:00";
+            int soldiers = 0;
+            foreach (ArmyEntry entry in session.World.State.Army)
+            {
+                if (entry.Company.OwnerId == GameSession.Player) soldiers += entry.Company.Soldiers;
+            }
+            people.text = $"{kingdom.Citizens.Count} people, {PopulationSystem.FreeHousing(kingdom)} free homes, {soldiers} soldiers";
             int happiness = PopulationSystem.AverageHappiness(kingdom);
             mood.text = $"Mood {happiness}";
             mood.EnableInClassList("bad", happiness < 45);
             mood.EnableInClassList("good", happiness >= 65);
             RefreshNews(session.World.State);
+            RefreshStandings(session);
             if (open != null)
             {
                 string now = panels.Signature(open);
@@ -126,6 +150,8 @@ namespace Kingdoms.UI
             Build();
             GameSession.Instance.WorldChanged += OnWorldChanged;
             ScreenshotTour.TogglePanel = Toggle;
+            ScreenshotTour.ShowFront = ShowFront;
+            Settings.Restore(strategyCamera);
             if (Selection.Instance != null) Selection.Instance.PointerOverInterface = PointerOverInterface;
             Refresh();
         }
@@ -139,13 +165,25 @@ namespace Kingdoms.UI
         {
             signature = string.Empty;
             contextSignature = string.Empty;
+            standingsSignature = string.Empty;
             newsCount = -1;
+            if (GameSession.Instance.Corrected) return;
+            watching = false;
+            result.style.display = DisplayStyle.None;
+            field.Clear();
+            if (open != null) Toggle(open);
+            bool match = GameSession.Instance.Mode == GameMode.Match;
+            if (match) AudioDirector.Play(Sound.Horn);
+            foreach (KeyValuePair<string, Button> tab in tabs) tab.Value.style.display = !match || System.Array.IndexOf(MatchPanels, tab.Key) >= 0 ? DisplayStyle.Flex : DisplayStyle.None;
             Refresh();
         }
 
         private void Build()
         {
+            field = new FieldLabels();
+            root.Add(field.Element);
             VisualElement hud = Ui.Box("root");
+            hudRoot = hud;
             hud.pickingMode = PickingMode.Ignore;
             root.Add(hud);
 
@@ -168,13 +206,15 @@ namespace Kingdoms.UI
             mood.style.marginRight = 14;
             bar.Add(people);
             bar.Add(mood);
-            string[] names = { "Pause", "1x", "3x", "8x" };
+            speedRow = Ui.Box("row");
+            bar.Add(speedRow);
+            string[] names = { "Pause", "1x", "2x", "4x" };
             for (int i = 0; i < names.Length; i += 1)
             {
                 int index = i;
                 Button button = Ui.Button(names[i], () => SetSpeed(index));
                 speeds.Add(button);
-                bar.Add(button);
+                speedRow.Add(button);
             }
             bar.Add(Ui.Button("Menu", ToggleMenu));
             hud.Add(bar);
@@ -208,24 +248,43 @@ namespace Kingdoms.UI
             box.pickingMode = PickingMode.Ignore;
             box.style.display = DisplayStyle.None;
             hud.Add(box);
+            map = new SmallMap(strategyCamera);
+            hud.Add(map.Element);
+            standings = Ui.Box("panel standings");
+            standings.style.display = DisplayStyle.None;
+            hud.Add(standings);
+            result = Ui.Box("shade");
+            result.style.display = DisplayStyle.None;
+            hud.Add(result);
             menu = new Menu(this, strategyCamera);
             hud.Add(menu.Element);
+            front = new FrontMenu(strategyCamera);
+            root.Add(front.Element);
             ShowSpeed();
         }
 
         private void Update()
         {
+            front.Update();
+            bool title = GameSession.Instance.Mode == GameMode.Title;
+            hudRoot.style.display = title ? DisplayStyle.None : DisplayStyle.Flex;
+            field.Update(root.panel);
+            if (title)
+            {
+                if (menu.IsOpen) menu.Close();
+                return;
+            }
+            map.Update();
+            ShowResult();
             Keyboard keyboard = Keyboard.current;
             if (keyboard != null)
             {
                 bool placing = Selection.Instance != null && Selection.Instance.Placing != null;
-                if (keyboard.escapeKey.wasPressedThisFrame && !placing) ToggleMenu();
+                bool aiming = Selection.Instance != null && Selection.Instance.AimingAdvance;
+                if (keyboard.escapeKey.wasPressedThisFrame && !placing && !aiming) ToggleMenu();
                 if (!menu.IsOpen)
                 {
-                    if (keyboard.spaceKey.wasPressedThisFrame) SetSpeed(GameSession.Instance.Speed == 0 ? 1 : 0);
-                    if (keyboard.digit1Key.wasPressedThisFrame) SetSpeed(1);
-                    if (keyboard.digit2Key.wasPressedThisFrame) SetSpeed(2);
-                    if (keyboard.digit3Key.wasPressedThisFrame) SetSpeed(3);
+                    if (keyboard.spaceKey.wasPressedThisFrame && !GameSession.Instance.InMatch) SetSpeed(GameSession.Instance.Speed == 0 ? 1 : 0);
                     if (keyboard.bKey.wasPressedThisFrame) Toggle("Build");
                 }
             }
@@ -234,6 +293,8 @@ namespace Kingdoms.UI
                 strategyCamera.PointerBusy = PointerOverInterface();
                 strategyCamera.KeyboardBusy = menu.IsOpen;
             }
+            if (Selection.Instance != null) Selection.Instance.KeyboardBusy = menu.IsOpen;
+            speedRow.style.display = GameSession.Instance.InMatch ? DisplayStyle.None : DisplayStyle.Flex;
             ShowBox();
             ShowHint();
             if (Time.unscaledTime < nextRefresh) return;
@@ -274,6 +335,14 @@ namespace Kingdoms.UI
                 text = selection.PlacementState == PlacementResult.Allowed ? "Click to build. R turns, Shift builds several, right click cancels." : Panels.Explain(selection.PlacementState);
             }
             else if (GameSession.Instance.MatchMessage.Length > 0) text = GameSession.Instance.MatchMessage;
+            else if (selection != null && selection.Hovered != null)
+            {
+                Company company = selection.Hovered;
+                string owner = GameSession.Instance.World.State.Find(company.OwnerId).Name;
+                text = $"{company.Definition.DisplayName} of {owner}, {company.Soldiers}/{company.Definition.Soldiers}. {company.Definition.Role}";
+                if (selection.Intent.Length > 0) text = $"{selection.Intent}. {company.Definition.Role}";
+            }
+            else if (selection != null && selection.Intent.Length > 0) text = selection.Intent;
             if (hint.text != text) hint.text = text;
         }
 
@@ -291,6 +360,64 @@ namespace Kingdoms.UI
                 shown += 1;
             }
             if (shown == 0) news.Add(Ui.Text("Your reign begins.", "news-line muted"));
+        }
+
+        // Who is still in the match, and how many banners everybody holds.
+        private void RefreshStandings(GameSession session)
+        {
+            MatchState match = session.Match;
+            standings.style.display = match == null ? DisplayStyle.None : DisplayStyle.Flex;
+            if (match == null) return;
+            var text = new System.Text.StringBuilder();
+            foreach (Realm realm in session.World.State.Realms)
+            {
+                Building seat = realm.Kingdom.Buildings.Find(b => b.Definition.Id == AurenholdBuildings.Stronghold);
+                text.Append(realm.Id).Append(realm.Defeated).Append(match.Banners.FindAll(b => b.OwnerId == realm.Id).Count).Append(' ').Append(seat == null ? 0 : seat.Health * 20 / seat.Definition.MaxHealth).Append(match.HeldHours).Append(match.HolderId);
+            }
+            string now = text.ToString();
+            if (now == standingsSignature) return;
+            standingsSignature = now;
+            standings.Clear();
+            foreach (Realm realm in session.World.State.Realms)
+            {
+                Building seat = realm.Kingdom.Buildings.Find(b => b.Definition.Id == AurenholdBuildings.Stronghold);
+                VisualElement colour = Ui.Box("banner-dot");
+                colour.style.backgroundColor = Heraldry.Of(realm.Id);
+                int held = match.Banners.FindAll(b => b.OwnerId == realm.Id).Count;
+                VisualElement line = Ui.Box("row", colour, Ui.Text(realm.Name, realm.Defeated ? "grow muted" : realm.Id == GameSession.Player ? "grow good" : "grow"), Ui.Text(realm.Defeated ? "fallen" : $"{held} banners", "muted"));
+                standings.Add(line);
+                if (!realm.Defeated && seat != null) standings.Add(Ui.Bar((float)seat.Health / seat.Definition.MaxHealth, Heraldry.Of(realm.Id)));
+            }
+            if (match.HolderId >= 0) standings.Add(Ui.Text($"{session.World.State.Find(match.HolderId).Name} holds every banner: {24 - match.HeldHours} hours to victory", "bad"));
+        }
+
+        // Victory and defeat are told once; whoever wants may stay and watch.
+        private void ShowResult()
+        {
+            GameSession session = GameSession.Instance;
+            MatchState match = session.Match;
+            bool lost = match != null && session.Realm.Defeated;
+            bool over = match != null && match.Over;
+            if (watching && !over || (!lost && !over) || result.style.display == DisplayStyle.Flex && result.userData is bool shown && shown == over) return;
+            if (watching && over && result.userData is bool seen && seen) return;
+            result.userData = over;
+            bool won = over && match.Winners.Contains(GameSession.Player);
+            KingdomState kingdom = session.Kingdom;
+            int minutes = (int)(session.World.State.Tick * WorldSimulation.TickSeconds / 60);
+            string winners = string.Join(" and ", match.Winners.ConvertAll(id => session.World.State.Find(id).Name));
+            result.Clear();
+            result.Add(Ui.Box(
+                "panel result",
+                Ui.Text(won ? "Victory" : "Defeat", won ? "result-title good" : "result-title bad"),
+                Ui.Text(won ? "The land is yours." : lost ? "Your stronghold has fallen." : "Another holds the land.", "result-line"),
+                over ? Ui.Text($"{winners} won after {minutes} minutes.", "result-line") : Ui.Text("The others still fight. You may stay and watch.", "result-line"),
+                Ui.Text($"Gold earned {kingdom.Produced[(int)ResourceType.Gold]}, tools forged {kingdom.Produced[(int)ResourceType.Tools]}, bread baked {kingdom.Produced[(int)ResourceType.Bread]}", "text muted"),
+                Ui.Box("row", Ui.Button("Watch the field", () =>
+                {
+                    watching = true;
+                    result.style.display = DisplayStyle.None;
+                }), Ui.Button("Main menu", () => GameSession.Instance.ShowTitle()))));
+            result.style.display = DisplayStyle.Flex;
         }
 
         private bool PointerOverInterface()

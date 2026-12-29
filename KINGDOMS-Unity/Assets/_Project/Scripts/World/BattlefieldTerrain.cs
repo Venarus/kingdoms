@@ -26,6 +26,7 @@ namespace Kingdoms.World
         private readonly List<(Point A, Point B)> roads = new List<(Point, Point)>();
         private readonly List<GroundRect> bridges = new List<GroundRect>();
         private readonly Point[] hills;
+        private readonly Point[] ruins;
         private const double Step = 1.25;
         private float[] heights;
         private bool[] woods;
@@ -54,6 +55,14 @@ namespace Kingdoms.World
             var gold = new Point(half * 0.3, half * 0.8 * -side);
             hills = new[] { iron, Turn(iron), gold, Turn(gold) };
             BuildRoads();
+            // Two broken towers watch the middle, wherever the ground lets them stand.
+            for (int i = 0; i < 24 && ruins == null; i += 1)
+            {
+                double angle = 0.5 + i * 0.26;
+                var place = new Point(Math.Cos(angle) * half * 0.25, Math.Sin(angle) * half * 0.25);
+                if (RoadDistance(place.X, place.Z) > 8 && RiverDistance(place.X, place.Z) > 17 && Array.TrueForAll(hills, h => h.DistanceTo(place) > 22)) ruins = new[] { place, Turn(place) };
+            }
+            ruins ??= new Point[0];
             Survey();
         }
 
@@ -114,6 +123,8 @@ namespace Kingdoms.World
 
         public IReadOnlyList<GroundRect> Bridges => bridges;
 
+        public IReadOnlyList<Point> Ruins => ruins;
+
         public List<Banner> CreateBanners()
         {
             return new List<Banner>
@@ -155,6 +166,10 @@ namespace Kingdoms.World
             foreach (Point hill in hills)
             {
                 if (Math.Abs(x - hill.X) < 4.5 && Math.Abs(z - hill.Z + 7) < 3.5) return true;
+            }
+            foreach (Point ruin in ruins)
+            {
+                if (Math.Abs(x - ruin.X) < 3.4 && Math.Abs(z - ruin.Z) < 3.6) return true;
             }
             return false;
         }
@@ -216,6 +231,7 @@ namespace Kingdoms.World
             value += Smooth(0.86, 1.15, edge) * 0.5;
             value *= Smooth(18, 36, TownDistance(x, z)) * Smooth(5, 11, RoadDistance(x, z)) * Smooth(12, 20, RiverDistance(x, z));
             foreach (Point hill in hills) value *= Smooth(13, 24, hill.DistanceTo(new Point(x, z)));
+            foreach (Point ruin in ruins ?? new Point[0]) value *= Smooth(6, 12, ruin.DistanceTo(new Point(x, z)));
             return Smooth(0.5, 0.68, value);
         }
 

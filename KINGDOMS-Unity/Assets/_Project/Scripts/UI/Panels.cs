@@ -84,6 +84,7 @@ namespace Kingdoms.UI
                 case PlacementResult.TooSteep: return "The slope is too steep.";
                 case PlacementResult.Blocked: return "Something already stands here.";
                 case PlacementResult.TooExpensive: return "Materials are missing.";
+                case PlacementResult.OutsideTerritory: return "Too far from your town, or too close to an enemy stronghold.";
                 default: return string.Empty;
             }
         }
@@ -94,6 +95,7 @@ namespace Kingdoms.UI
         {
             foreach (BuildingDefinition definition in Session.Catalog.All)
             {
+                if (!definition.Buildable) continue;
                 bool affordable = definition.Cost.All(c => Kingdom.Stored(c.Type) >= c.Amount);
                 VisualElement card = Ui.Box(
                     affordable ? "card" : "card off",
@@ -116,7 +118,8 @@ namespace Kingdoms.UI
                     ? $"{outputs}, {definition.Jobs} workers"
                     : $"{string.Join(" and ", definition.Recipe.Inputs.Select(i => Name(i.Type)))} to {outputs.ToLowerInvariant()}, {definition.Jobs} workers";
             }
-            return definition.Id == "barracks" ? "Trains companies of soldiers" : "Strong point against raiders";
+            if (definition.GoldPerDay > 0) return $"{definition.GoldPerDay} gold a day and more merchants";
+            return definition.Id == "barracks" ? "Trains companies of soldiers" : "Shoots at enemies in reach";
         }
 
         private static string Name(ResourceType type)
@@ -167,7 +170,7 @@ namespace Kingdoms.UI
                 VisualElement card = Ui.Box(
                     state == RecruitResult.Recruited ? "card" : "card off",
                     Ui.Icon(Regional(unit.AssetId), "card-icon"),
-                    Ui.Box("grow", Ui.Text($"{unit.DisplayName}, {unit.Soldiers} men", "card-name"), Ui.Cost(unit.Cost, unit.Gold), state == RecruitResult.Recruited ? null : Ui.Text(Explain(state), "muted")));
+                    Ui.Box("grow", Ui.Text($"{unit.DisplayName}, {unit.Soldiers} men", "card-name"), Ui.Text(unit.Role, "role"), Ui.Cost(unit.Cost, unit.Gold), state == RecruitResult.Recruited ? null : Ui.Text(Explain(state), "muted")));
                 string id = unit.Id;
                 if (state == RecruitResult.Recruited)
                 {
@@ -181,11 +184,11 @@ namespace Kingdoms.UI
             foreach (ArmyEntry entry in own)
             {
                 Company company = entry.Company;
-                string where = entry.TravelHours > 0 ? $"on the way to {entry.Region}, {entry.TravelHours} h" : entry.Region == Session.Realm.Region ? "at home" : $"in {entry.Region}";
+                string where = entry.TravelHours > 0 ? $"on the way to {entry.Region}, {entry.TravelHours} h" : entry.Region == Session.Land ? OrderName(company).ToLowerInvariant() : $"in {entry.Region}";
                 into.Add(Ui.Box(
                     "between",
                     Ui.Text($"{company.Definition.DisplayName} {company.Soldiers}/{company.Definition.Soldiers}, {where}", "text grow"),
-                    Ui.Button("Select", () => Selection.Instance.Companies.Replace(new[] { company.Id }), "", entry.Region == Session.Realm.Region && entry.TravelHours == 0)));
+                    Ui.Button("Select", () => Selection.Instance.Companies.Replace(new[] { company.Id }), "", entry.Region == Session.Land && entry.TravelHours == 0)));
             }
         }
 
@@ -432,7 +435,7 @@ namespace Kingdoms.UI
             Selection selection = Selection.Instance;
             if (selection == null) return string.Empty;
             List<Company> companies = selection.SelectedCompanies();
-            if (companies.Count > 0) return "c" + selection.Formation + string.Join(",", companies.Select(c => $"{c.Id}:{c.Soldiers}:{(int)c.Morale / 5}:{(int)c.Supply / 10}:{c.Formation}:{c.Order}:{c.Routing}"));
+            if (companies.Count > 0) return "c" + selection.AimingAdvance + string.Join(",", companies.Select(c => $"{c.Id}:{c.Soldiers}:{(int)c.Wounds / 3}:{(int)c.Morale / 5}:{c.Formation}:{OrderName(c)}:{c.Routing}"));
             Building building = Kingdom.FindBuilding(selection.BuildingId);
             if (building == null) return string.Empty;
             return $"b{building.Id}:{building.Definition.Id}:{building.Phase}:{building.BuildProgress}:{building.Health}:{building.RepairOrdered}:{building.Input.Used}:{building.Output.Used}:{building.Store.Used}:{Kingdom.Citizens.Count(c => c.WorkplaceId == building.Id)}:{Kingdom.Stored(ResourceType.Wood)}";
@@ -447,31 +450,73 @@ namespace Kingdoms.UI
 
         private void Companies(VisualElement into, List<Company> companies)
         {
-            into.Add(Ui.Text(companies.Count == 1 ? companies[0].Definition.DisplayName : $"{companies.Count} companies", "title"));
             VisualElement list = Ui.Box("wrap");
-            foreach (Company company in companies)
+            foreach (IGrouping<UnitDefinition, Company> kind in companies.GroupBy(c => c.Definition))
             {
-                VisualElement card = Ui.Box("grow", Ui.Text($"{company.Definition.DisplayName} {company.Soldiers}/{company.Definition.Soldiers}{(company.Routing ? ", fleeing" : string.Empty)}", company.Routing ? "bad" : ""), Ui.Text($"Morale {(int)company.Morale}, supply {(int)company.Supply}", "muted"), Ui.Bar((float)company.Morale / 100));
-                card.style.minWidth = 170;
-                card.style.marginRight = 12;
-                list.Add(card);
+                foreach (Company company in kind)
+                {
+                    UnitDefinition unit = company.Definition;
+                    float health = (float)((company.Soldiers * unit.Health - company.Wounds) / (unit.Soldiers * unit.Health));
+                    int id = company.Id;
+                    VisualElement card = Ui.Box(
+                        "unit",
+                        Ui.Icon(Regional(unit.AssetId), "unit-icon"),
+                        Ui.Box(
+                            "grow",
+                            Ui.Text($"{unit.DisplayName} {company.Soldiers}/{unit.Soldiers}", company.Routing ? "bad" : ""),
+                            Ui.Bar(health, Color.Lerp(new Color(0.8f, 0.2f, 0.12f), new Color(0.36f, 0.7f, 0.3f), health)),
+                            Ui.Bar((float)company.Morale / 100),
+                            Ui.Text(company.Routing ? "Flees" : $"{OrderName(company)}, {FormationName(company.Formation).ToLowerInvariant()}", "role")));
+                    // A click on a card keeps only this company.
+                    card.RegisterCallback<ClickEvent>(_ => Do(() => Selection.Instance.Companies.Replace(new[] { id })));
+                    if (companies.Count <= 8) list.Add(card);
+                }
+                if (companies.Count > 8) list.Add(Ui.Box("unit", Ui.Icon(Regional(kind.Key.AssetId), "unit-icon"), Ui.Box("grow", Ui.Text($"{kind.Count()} x {kind.Key.DisplayName}", ""), Ui.Text($"{kind.Sum(c => c.Soldiers)} men, morale {kind.Average(c => c.Morale):0}", "role"))));
             }
             into.Add(list);
-            VisualElement formations = Ui.Box("wrap");
+            if (companies.Count == 1) into.Add(Ui.Text(companies[0].Definition.Role, "muted"));
+            VisualElement orders = Ui.Box("wrap orders");
+            orders.Add(Order("Advance (G)", "Click a place: march there and fight everything on the way.", () => Selection.Instance.AimAdvance(), Selection.Instance.AimingAdvance));
+            orders.Add(Order("Hold (H)", "Stay here and fight only what comes within reach.", () => Selection.Instance.Command(CommandType.Hold), companies.All(c => c.Holding)));
+            orders.Add(Order("Stop (X)", "Forget the last order.", () => Selection.Instance.Command(CommandType.Stop), false));
+            orders.Add(Order("Retreat", "Run back to the own town without fighting.", () =>
+            {
+                Building store = Kingdom.Buildings.Find(b => b.IsWarehouse);
+                Selection.Instance.Command(CommandType.Retreat, 0, store?.X ?? 0, store == null ? 0 : store.Z + store.SizeZ / 2 + 9);
+            }, companies.All(c => c.Order == OrderType.Retreat)));
+            orders.Add(Order("Disband", "Survivors become citizens again.", () => Selection.Instance.Command(CommandType.Disband), false));
+            into.Add(orders);
+            VisualElement formations = Ui.Box("wrap orders");
             foreach (Formation formation in Enum.GetValues(typeof(Formation)))
             {
                 Formation wish = formation;
-                formations.Add(Ui.Button(FormationName(formation), () => Do(() => Selection.Instance.SetFormation(wish)), companies.All(c => c.Formation == formation) ? "on" : ""));
+                formations.Add(Order(FormationName(formation), FormationEffect(formation), () => Selection.Instance.SetFormation(wish), companies.All(c => c.Formation == formation)));
             }
-            formations.Add(Ui.Button("Stop", () => Do(() => Selection.Instance.Command(CommandType.Stop))));
-            formations.Add(Ui.Button("Retreat", () => Do(() =>
-            {
-                Building store = Kingdom.Buildings.Find(b => b.IsWarehouse);
-                Selection.Instance.Command(CommandType.Retreat, 0, store?.X ?? 0, store == null ? 0 : store.Z + 12);
-            })));
-            formations.Add(Ui.Button("Disband", () => Do(() => Selection.Instance.Command(CommandType.Disband))));
             into.Add(formations);
-            into.Add(Ui.Text("Right click moves, right click on an enemy attacks, Ctrl and right click advances fighting.", "muted"));
+            Formation common = companies[0].Formation;
+            into.Add(Ui.Text(companies.All(c => c.Formation == common) ? FormationEffect(common) : "The companies stand in different formations.", "role"));
+        }
+
+        private Button Order(string text, string tip, Action action, bool on)
+        {
+            Button button = Ui.Button(text, () => Do(action), on ? "slim on" : "slim");
+            button.tooltip = tip;
+            return button;
+        }
+
+        private static string OrderName(Company company)
+        {
+            if (company.Fighting) return company.Order == OrderType.Siege || company.HitsBuilding ? "Storming" : "Fighting";
+            if (company.Holding) return "Holding";
+            switch (company.Order)
+            {
+                case OrderType.Move: return "Marching";
+                case OrderType.AttackMove: return "Advancing";
+                case OrderType.Attack: return "Attacking";
+                case OrderType.Siege: return "Storming";
+                case OrderType.Retreat: return "Retreating";
+                default: return "Waiting";
+            }
         }
 
         private static string FormationName(Formation formation)
@@ -480,8 +525,19 @@ namespace Kingdoms.UI
             {
                 case Formation.DefensiveLine: return "Defensive line";
                 case Formation.ShieldWall: return "Shield wall";
-                case Formation.HoldPosition: return "Hold position";
                 default: return formation.ToString();
+            }
+        }
+
+        private static string FormationEffect(Formation formation)
+        {
+            switch (formation)
+            {
+                case Formation.DefensiveLine: return "Defensive line: stronger defence, a little slower.";
+                case Formation.ShieldWall: return "Shield wall: hardly any arrow comes through, but half the speed and weak blows. Open from behind.";
+                case Formation.Wedge: return "Wedge: the hardest charge, thin defence.";
+                case Formation.Column: return "Column: fastest on the march, weak in a fight.";
+                default: return "Line: balanced, broad front.";
             }
         }
 
@@ -501,6 +557,7 @@ namespace Kingdoms.UI
             if (definition.Jobs > 0) into.Add(Ui.Text($"{Kingdom.Citizens.Count(c => c.WorkplaceId == building.Id)} of {definition.Jobs} places filled", "text"));
             if (definition.Housing > 0) into.Add(Ui.Text($"{Kingdom.Citizens.Count(c => c.HomeId == building.Id)} of {definition.Housing} people live here", "text"));
             if (definition.Recipe != null) into.Add(Ui.Text($"{building.Input.Used} goods wait for work, {building.Output.Used} for a carrier", "text"));
+            if (definition.ArrowDamage > 0) into.Add(Ui.Text($"The garrison shoots {definition.ArrowRange:0} metres far", "text"));
             if (building.IsWarehouse) into.Add(Ui.Text($"{building.Store.Used} of {building.Store.Capacity} places used", "text"));
             VisualElement actions = Ui.Box("row");
             if (definition.UpgradeTo != null)
