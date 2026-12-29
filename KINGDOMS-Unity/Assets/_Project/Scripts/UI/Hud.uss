@@ -144,3 +144,15 @@
 .map-start { position: absolute; width: 16px; height: 16px; margin: -8px 0 0 -8px; border-width: 2px; border-color: rgb(18, 15, 12); }
 .map-banner { position: absolute; width: 9px; height: 9px; margin: -4px 0 0 -4px; border-width: 1px; border-color: rgb(18, 15, 12); rotate: 45deg; }
 .seat-icon { width: 54px; height: 38px; margin-right: 8px; }
+
+/* ---- peoples ---- */
+.powers { position: absolute; left: 0; bottom: 254px; width: 248px; padding: 8px 10px; }
+.power { margin-top: 5px; padding: 5px 8px; background-color: rgba(60, 52, 42, 0.6); border-width: 1px; border-color: var(--bronze); }
+.power:hover { border-color: var(--gold); background-color: rgba(78, 66, 48, 0.8); }
+.power.on { background-color: rgba(120, 88, 40, 0.9); border-color: var(--gold); }
+.power.off { border-color: var(--line); opacity: 0.72; }
+.power-name { font-size: 16px; }
+.power-title { -unity-font-definition: url("project://database/Assets/_Project/ThirdParty/Fonts/Cinzel.ttf"); font-size: 16px; color: var(--gold); }
+.elite { border-color: var(--gold); background-color: rgba(92, 70, 34, 0.62); }
+.front-folk { position: absolute; left: 1332px; right: 36px; top: 44px; padding: 20px 24px; border-color: var(--bronze); }
+.folk-icon { width: 92px; height: 92px; margin-right: 12px; }

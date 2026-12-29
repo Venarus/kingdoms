@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.4.0, 30 December 2026
+
+- Five peoples differ: nature, elite company with own model, two powers of the ruler paid with renown. Opponents use them.
+- LAN matches: room with settings, discovery, joining by address, ready state, return after a lost connection.
+- Shared battlefield with river, bridges, fords, hills, woods, ruins and banners in five lands; opponents, victory, defeat.
+- Combat with separate blows, arrows and stones, counters, cover, charges, column formation; fights last longer.
+- Main menu, small map, standings, compact army panel, result screen, credits.
+- Fixed: a returning guest could take the seat of the host on the same computer; earth filled the river under bridges.
+
+Own TCP connection instead of Netcode for GameObjects: host and guests run the same deterministic simulation and only
+exchange commands, so hundreds of soldiers cost almost no bandwidth. The host checks every command and corrects differences.
+
+## 0.3.0, 29 December 2026
+
+- Regional architecture, strongholds and lands for Varkhen, Thalmor, Eldraeth and Drakhmar.
+- First runs in Unity, audio, fonts, icons, EditMode and PlayMode tests.
+
 ## 0.2.0, 29 December 2026
 
 Simulation (tested outside Unity, 62 tests)

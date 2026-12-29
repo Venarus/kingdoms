@@ -34,6 +34,24 @@ namespace Kingdoms.Game
         /// <summary>The next left click sends the companies fighting to a place.</summary>
         public bool AimingAdvance { get; private set; }
 
+        /// <summary>Power of the ruler that waits for a place, or -1.</summary>
+        public int AimingPower { get; private set; } = -1;
+
+        /// <summary>Uses a power. Most need a place: the next left click chooses it.</summary>
+        public void AimPower(int index)
+        {
+            GameSession session = GameSession.Instance;
+            if (AimingPower == index || session.World.PowerObstacle(GameSession.Player, index) != null)
+            {
+                AimingPower = -1;
+                return;
+            }
+            CancelPlacing();
+            AimingAdvance = false;
+            if (Peoples.Of(session.Region).Powers[index].Aimed) AimingPower = index;
+            else session.Issue(new Command { Type = CommandType.CastPower, A = index });
+        }
+
         /// <summary>Company below the pointer, for its name and health.</summary>
         public Company Hovered { get; private set; }
 
@@ -178,6 +196,7 @@ namespace Kingdoms.Game
             groups.Clear();
             BuildingId = -1;
             AimingAdvance = false;
+            AimingPower = -1;
         }
 
         private void LateUpdate()
@@ -198,6 +217,7 @@ namespace Kingdoms.Game
             Vector2 pointer = mouse.position.ReadValue();
             Look(pointer, overInterface);
             if (Placing != null) UpdatePlacing(mouse, pointer, overInterface);
+            else if (AimingPower >= 0) UpdateCalling(mouse, pointer, overInterface);
             else if (AimingAdvance) UpdateAiming(mouse, pointer, overInterface);
             else UpdateSelecting(mouse, pointer, overInterface);
             if (Keyboard.current != null && !KeyboardBusy) UseKeys(Keyboard.current);
@@ -211,6 +231,12 @@ namespace Kingdoms.Game
             Hovered = overInterface ? null : CompanyAt(pointer);
             HoveredBuilding = overInterface || Hovered != null ? null : TagAt(pointer);
             Intent = string.Empty;
+            if (AimingPower >= 0)
+            {
+                Power power = Peoples.Of(GameSession.Instance.Region).Powers[AimingPower];
+                Intent = $"{power.Name}: click a place. {power.Text}";
+                return;
+            }
             if (overInterface || Companies.Ids.Count == 0 || Placing != null) return;
             if (AimingAdvance) Intent = "Advance and fight";
             else if (Hovered != null && IsEnemy(Hovered.OwnerId)) Intent = $"Attack {Hovered.Definition.DisplayName.ToLowerInvariant()}";
@@ -219,6 +245,19 @@ namespace Kingdoms.Game
         }
 
         private static bool IsEnemy(int owner) => owner != GameSession.Player && GameSession.Instance.World.State.Diplomacy.AtWar(GameSession.Player, owner);
+
+        private void UpdateCalling(Mouse mouse, Vector2 pointer, bool overInterface)
+        {
+            bool escape = Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame;
+            if (mouse.rightButton.wasPressedThisFrame || escape || GameSession.Instance.World.PowerObstacle(GameSession.Player, AimingPower) != null)
+            {
+                AimingPower = -1;
+                return;
+            }
+            if (!mouse.leftButton.wasPressedThisFrame || overInterface || !TryGetGround(pointer, out Vector3 point)) return;
+            GameSession.Instance.Issue(new Command { Type = CommandType.CastPower, A = AimingPower, X = point.x, Z = point.z });
+            AimingPower = -1;
+        }
 
         private void UpdateAiming(Mouse mouse, Vector2 pointer, bool overInterface)
         {
@@ -244,6 +283,8 @@ namespace Kingdoms.Game
                 }
             }
             if (keyboard.fKey.wasPressedThisFrame) SelectArmy();
+            if (GameSession.Instance.Match != null && keyboard.tKey.wasPressedThisFrame) AimPower(0);
+            if (GameSession.Instance.Match != null && keyboard.yKey.wasPressedThisFrame) AimPower(1);
             if (Companies.Ids.Count == 0) return;
             if (keyboard.gKey.wasPressedThisFrame) AimAdvance();
             if (keyboard.hKey.wasPressedThisFrame) Command(CommandType.Hold);

@@ -41,6 +41,9 @@ namespace Kingdoms.Multiplayer
         Appoint,
         Hold,
         Surrender,
+
+        /// <summary>A is 0 or 1, X and Z the place.</summary>
+        CastPower,
     }
 
     /// <summary>
@@ -124,11 +127,9 @@ namespace Kingdoms.Multiplayer
                     kingdom.BuilderQuota = A;
                     return true;
                 case CommandType.Recruit:
-                    foreach (UnitDefinition unit in AurenholdUnits.All)
-                    {
-                        if (unit.Id == Text) return world.Recruit(RealmId, Text, out _) == RecruitResult.Recruited;
-                    }
-                    return false;
+                    return AurenholdUnits.Find(Text) != null && world.Recruit(RealmId, Text, out _) == RecruitResult.Recruited;
+                case CommandType.CastPower:
+                    return world.CastPower(RealmId, A, new Point(X, Z));
                 case CommandType.Propose:
                     return Propose(world, diplomacy, day);
                 case CommandType.Accept:

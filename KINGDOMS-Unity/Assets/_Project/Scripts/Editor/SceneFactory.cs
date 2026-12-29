@@ -228,6 +228,7 @@ namespace Kingdoms.Editor
             game.AddComponent<Autopilot>();
             new GameObject("Effects").AddComponent<Effects>();
             new GameObject("Banners").AddComponent<BannerViews>();
+            new GameObject("Powers").AddComponent<PowerViews>();
             string sounds = AssetPipeline.ThirdParty;
             AudioClip Clip(string file) => AssetDatabase.LoadAssetAtPath<AudioClip>(sounds + file);
             var audio = new GameObject("Audio").AddComponent<AudioDirector>();

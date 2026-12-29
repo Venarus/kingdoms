@@ -10,6 +10,12 @@ namespace Kingdoms.Military
         NoBarracks,
         TooFewPeople,
         TooExpensive,
+
+        /// <summary>Another people raises this elite company.</summary>
+        OtherPeople,
+
+        /// <summary>Enough elite companies are in the field.</summary>
+        TooMany,
     }
 
     /// <summary>Turns citizens into soldiers and feeds the army from the warehouses.</summary>

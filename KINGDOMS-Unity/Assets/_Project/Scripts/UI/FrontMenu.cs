@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using Kingdoms.Core;
 using Kingdoms.Game;
+using Kingdoms.Military;
 using Kingdoms.Multiplayer;
 using Kingdoms.World;
 using UnityEngine;
@@ -18,6 +19,7 @@ namespace Kingdoms.UI
         private readonly StrategyCamera view;
         private readonly VisualElement column;
         private readonly VisualElement sheet;
+        private readonly VisualElement folk;
         private readonly Label message;
         private MatchSettings rules = new MatchSettings();
         private RegionId people;
@@ -39,7 +41,8 @@ namespace Kingdoms.UI
             column = Ui.Box("front-column");
             sheet = Ui.Box("panel front-sheet");
             message = Ui.Text(string.Empty, "front-message");
-            Element = Ui.Box("front", column, sheet, message);
+            folk = Ui.Box("panel front-folk");
+            Element = Ui.Box("front", column, sheet, folk, message);
         }
 
         public VisualElement Element { get; }
@@ -95,6 +98,7 @@ namespace Kingdoms.UI
         {
             column.Clear();
             sheet.Clear();
+            folk.style.display = DisplayStyle.None;
             column.Add(Ui.Text("Kingdoms", "front-title"));
             column.Add(Ui.Text("Eldoria, age of fractured thrones", "front-motto"));
             sheet.style.display = screen == "main" ? DisplayStyle.None : DisplayStyle.Flex;
@@ -349,8 +353,30 @@ namespace Kingdoms.UI
 
         // ---- shared pieces -------------------------------------------------------------------
 
-        private static VisualElement PeopleRow(RegionId chosen, Action<RegionId> choose)
+        // What makes the chosen people different, beside the sheet.
+        private void Describe(RegionId region)
         {
+            People own = World.Peoples.Of(region);
+            UnitDefinition elite = AurenholdUnits.Get(own.EliteId);
+            folk.Clear();
+            folk.style.display = DisplayStyle.Flex;
+            folk.Add(Ui.Text(region.ToString(), "title"));
+            folk.Add(Ui.Text(own.TraitName, "section"));
+            folk.Add(Ui.Text(own.TraitText, "text"));
+            folk.Add(Ui.Text("Elite company", "section"));
+            folk.Add(Ui.Box("row", Ui.Icon(elite.AssetId, "folk-icon"), Ui.Box("grow", Ui.Text(elite.DisplayName, "card-name"), Ui.Text(elite.Role, "text"))));
+            folk.Add(Ui.Text("Powers of the ruler", "section"));
+            foreach (Power power in own.Powers)
+            {
+                folk.Add(Ui.Box("between", Ui.Text(power.Name, "card-name"), Ui.Text($"{power.Cost} renown", "muted")));
+                folk.Add(Ui.Text(power.Text, "text"));
+            }
+            folk.Add(Ui.Text("Renown comes from fallen enemies and from banners you hold.", "role"));
+        }
+
+        private VisualElement PeopleRow(RegionId chosen, Action<RegionId> choose)
+        {
+            Describe(chosen);
             VisualElement row = Ui.Box("wrap");
             foreach (RegionId region in Peoples)
             {

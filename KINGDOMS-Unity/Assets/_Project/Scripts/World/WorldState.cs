@@ -53,6 +53,12 @@ namespace Kingdoms.World
 
         /// <summary>The stronghold fell; the player only watches now.</summary>
         public bool Defeated;
+
+        /// <summary>Won in war and by holding banners, spent on the powers of the ruler.</summary>
+        public double Renown = PowerSystem.StartingRenown;
+
+        /// <summary>Tick at which each of the two powers may be used again.</summary>
+        public long[] PowerReady = new long[2];
     }
 
     /// <summary>Companies fight in the map of the region they stand in; between regions they are on the road.</summary>
@@ -90,6 +96,9 @@ namespace Kingdoms.World
 
         /// <summary>Null in a campaign.</summary>
         public MatchState Match { get; set; }
+
+        /// <summary>Powers of rulers that work on the field right now.</summary>
+        public List<ActivePower> Powers { get; } = new List<ActivePower>();
 
         public int Day => Realms.Count == 0 ? 0 : Realms[0].Kingdom.Day;
 

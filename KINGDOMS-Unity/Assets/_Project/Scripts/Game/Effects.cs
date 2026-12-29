@@ -89,6 +89,21 @@ namespace Kingdoms.Game
             shake = Mathf.Max(shake, 0.35f);
         }
 
+        /// <summary>A shining mote that drifts, for the powers of the rulers.</summary>
+        public void Glow(Vector3 place, Vector3 way, Color color, float size, float life)
+        {
+            Add(bright, new Particle { Position = place, Velocity = way, Color = color, Size = size, Growth = -size * 0.4f / life, Life = life });
+        }
+
+        /// <summary>A soft cloud that drifts.</summary>
+        public void Cloud(Vector3 place, Vector3 way, Color color, float size, float life)
+        {
+            Add(soft, new Particle { Position = place, Velocity = way, Color = color, Size = size, Growth = size * 0.5f / life, Life = life });
+        }
+
+        /// <summary>The ground trembles.</summary>
+        public void Tremble(float amount) => shake = Mathf.Max(shake, amount);
+
         /// <summary>Ring on the ground: where the order points, or whom it means.</summary>
         public void Point(Vector3 place, Color color, float size = 1.6f)
         {

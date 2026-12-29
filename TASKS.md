@@ -2,38 +2,25 @@
 
 ## Done and tested
 
-- [x] Environment audit, repository with Git LFS
-- [x] Three.js workshop with 98 assets, viewer, material editor, animation preview, export, validation
-- [x] Milestone scene in the workshop
+- [x] Three.js workshop with 182 validated assets, five regional architectures, elite companies
 - [x] Simulation: economy, population, construction, military, diplomacy, dynasty, AI kingdoms, saves
-- [x] Multiplayer protocol for two or more players, tested with real connections on one computer
-- [x] Unity Editor 6000.3.31f1 installed
+- [x] Match on a shared battlefield: banners, strongholds, victory and defeat, opponents
+- [x] Combat with blows and missiles, counters, five formations, morale, cover, height, siege
+- [x] LAN: room, discovery, joining by address, return after a lost connection (up to four copies on one computer)
+- [x] Five peoples with own nature, elite company and two powers
+- [x] Mouse and keyboard test, Windows build
 
-## Written, not yet run in Unity
+## Open
 
-The first editor start needs a Unity Personal licence. Until then these parts are only compiled, never executed:
-
-- [ ] Asset pipeline (materials, prefabs with LODs, colliders, animations)
-- [ ] Shaders for surfaces, water and previews (not even compiled, only Unity can do that)
-- [ ] Scenes `Aurenhold` and `Showcase`
-- [ ] Camera, selection, views, interface, menu
-- [ ] Windows build
-
-First command once the licence is active:
-
-    Unity.exe -batchmode -quit -projectPath KINGDOMS-Unity -executeMethod Kingdoms.Editor.ProjectTools.SetUpEverything
-
-## Next
-
-- [ ] PlayMode tests: scene start, placing, orders, save and load, panels
-- [ ] Frame rate and memory on the GTX 1660 SUPER, then decide what moves to ECS and Jobs
-- [ ] Two computers in one match; checksum behaviour between different processors
-- [ ] Audio
+- [ ] LAN match between separate computers, and with more than four players
+- [ ] LAN run of the powers and elite companies in the finished build (covered by simulation tests so far)
+- [ ] Frame rate with eight kingdoms and 700 soldiers: about 45 to 50 fps on a GTX 1660 SUPER, 60 wanted
+- [ ] Balance: some matches between two opponents stay open for more than 48 minutes
+- [ ] Names above companies can cover each other in a dense fight
+- [ ] Trees and rocks on the battlefield do not block single men; woods slow and give cover as an area
 
 ## Not started
 
-- [ ] Architecture kits for Varkhen, Thalmor, Eldraeth, Drakhmar, Nocthara and maps for these regions
-- [ ] Religion, magic, exploration of Aetheryn ruins, Aether crystals
-- [ ] Hand-made castle interiors, wildlife, weather
-- [ ] Steam integration, localisation, installer
-- [ ] More than five players (the world has five playable kingdoms)
+- [ ] Fog of war, heroes, naval battles
+- [ ] Nocthara architecture, religion, magic, exploration
+- [ ] Localisation, installer, code signing, Steam

@@ -13,7 +13,7 @@ namespace Kingdoms.SaveSystem
     /// <summary>Save of a whole campaign: kingdoms, courts, treaties, armies and news.</summary>
     public static class WorldSave
     {
-        public const int Version = 2;
+        public const int Version = 3;
         private const uint Magic = 0x4B475744;
 
         public static byte[] Write(WorldState state)
@@ -30,6 +30,14 @@ namespace Kingdoms.SaveSystem
                     WriteList(writer, state.Realms, WriteRealm);
                     WriteList(writer, state.Army, WriteArmy);
                     WriteDiplomacy(writer, state.Diplomacy);
+                    WriteList(writer, state.Powers, (w, p) =>
+                    {
+                        w.Write((int)p.Kind);
+                        w.Write(p.RealmId);
+                        WritePoint(w, p.Place);
+                        w.Write(p.Since);
+                        w.Write(p.Until);
+                    });
                     WriteList(writer, state.News, (w, n) =>
                     {
                         w.Write(n.Day);
@@ -50,6 +58,7 @@ namespace Kingdoms.SaveSystem
                 ReadList(reader, state.Realms, r => ReadRealm(r, catalog));
                 ReadList(reader, state.Army, ReadArmy);
                 ReadDiplomacy(reader, state.Diplomacy);
+                ReadList(reader, state.Powers, r => new ActivePower { Kind = (PowerKind)r.ReadInt32(), RealmId = r.ReadInt32(), Place = ReadPoint(r), Since = r.ReadInt64(), Until = r.ReadInt64() });
                 ReadList(reader, state.News, r => new WorldNews { Day = r.ReadInt32(), RealmId = r.ReadInt32(), Text = r.ReadString() });
                 return state;
             }
@@ -97,6 +106,8 @@ namespace Kingdoms.SaveSystem
             writer.Write(realm.Defeated);
             writer.Write(realm.OverlordId);
             writer.Write(realm.OccupiedHours);
+            writer.Write(realm.Renown);
+            foreach (long tick in realm.PowerReady) writer.Write(tick);
             writer.Write(realm.Ai != null);
             if (realm.Ai != null)
             {
@@ -140,6 +151,8 @@ namespace Kingdoms.SaveSystem
                 Defeated = reader.ReadBoolean(),
                 OverlordId = reader.ReadInt32(),
                 OccupiedHours = reader.ReadInt32(),
+                Renown = reader.ReadDouble(),
+                PowerReady = new[] { reader.ReadInt64(), reader.ReadInt64() },
             };
             if (reader.ReadBoolean()) realm.Ai = new AiProfile { Ambition = reader.ReadInt32(), Caution = reader.ReadInt32(), Honour = reader.ReadInt32(), Greed = reader.ReadInt32() };
             realm.Kingdom = KingdomSave.ReadKingdom(reader, catalog);
@@ -198,6 +211,9 @@ namespace Kingdoms.SaveSystem
             writer.Write(c.TargetId);
             writer.Write(c.Routing);
             writer.Write(c.Fighting);
+            writer.Write(c.Blessing);
+            writer.Write(c.BlessedUntil);
+            writer.Write(c.LeavesAt);
             WriteList(writer, c.Path, WritePoint);
         }
 
@@ -231,6 +247,9 @@ namespace Kingdoms.SaveSystem
                 TargetId = reader.ReadInt32(),
                 Routing = reader.ReadBoolean(),
                 Fighting = reader.ReadBoolean(),
+                Blessing = reader.ReadInt32(),
+                BlessedUntil = reader.ReadInt64(),
+                LeavesAt = reader.ReadInt64(),
             };
             ReadList(reader, c.Path, ReadPoint);
             entry.Company = c;

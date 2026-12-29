@@ -237,6 +237,46 @@ export function sword(f, { long = 0.78, hand = 'R' } = {}) {
   });
 }
 
+// Long axe with a broad blade on one side and a spike on the other.
+export function battleaxe(f, { long = 1.15 } = {}) {
+  f.rigid('handR', () => {
+    const { b } = f;
+    const x = -0.273;
+    const y = 0.875;
+    beam(b, 'M_Timber', [x, y, -0.32], [x, y, long], 0.036, 0.036, { bevel: 0.009 });
+    box(b, 'M_Iron', [0.05, 0.09, 0.12], [x, y, long - 0.12], { bevel: 0.012 });
+    // The blade widens towards its edge.
+    for (const [drop, wide, thick] of [[0.09, 0.15, 0.03], [0.16, 0.24, 0.022], [0.22, 0.34, 0.012]]) box(b, 'M_Steel', [thick, 0.08, wide], [x, y - drop, long - 0.12], { bevel: 0.004 });
+    beam(b, 'M_Steel', [x, y + 0.04, long - 0.12], [x, y + 0.2, long - 0.12], 0.05, 0.02, { facing: [1, 0, 0], bevel: 0.005 });
+    for (const z of [0.05, 0.3]) box(b, 'M_Leather', [0.044, 0.044, 0.12], [x, y, z], { bevel: 0.006, tint: [0.3, 0.18, 0.1] });
+  });
+}
+
+// Heavy hammer of the smiths: a block of steel with golden bands.
+export function warhammer(f, { long = 0.98 } = {}) {
+  f.rigid('handR', () => {
+    const { b } = f;
+    const x = -0.273;
+    const y = 0.875;
+    beam(b, 'M_Iron', [x, y, -0.28], [x, y, long], 0.04, 0.04, { bevel: 0.01 });
+    box(b, 'M_Steel', [0.15, 0.36, 0.17], [x, y, long], { bevel: 0.03 });
+    for (const side of [-0.12, 0.12]) box(b, 'M_Gold', [0.165, 0.035, 0.185], [x, y + side, long], { bevel: 0.008, tint: [1, 1, 1] });
+    box(b, 'M_Gold', [0.06, 0.06, 0.05], [x, y, -0.3], { bevel: 0.015, tint: [1, 1, 1] });
+  });
+}
+
+export function trident(f, { length = 2.25 } = {}) {
+  f.rigid('handR', () => {
+    const { b } = f;
+    const x = -0.273;
+    const y = 0.875;
+    const end = length - 0.75;
+    beam(b, 'M_Timber', [x, y, -0.75], [x, y, end - 0.3], 0.03, 0.03, { bevel: 0.008 });
+    beam(b, 'M_Gold', [x, y - 0.13, end - 0.3], [x, y + 0.13, end - 0.3], 0.035, 0.03, { bevel: 0.008, tint: [1, 1, 1] });
+    for (const [side, reach] of [[-0.12, 0], [0, 0.08], [0.12, 0]]) beam(b, 'M_Steel', [x, y + side, end - 0.3], [x, y + side, end + reach], 0.03, 0.014, { facing: [1, 0, 0], bevel: 0.005 });
+  });
+}
+
 export function spear(f, { length = 2.3 } = {}) {
   f.rigid('handR', () => {
     const { b } = f;

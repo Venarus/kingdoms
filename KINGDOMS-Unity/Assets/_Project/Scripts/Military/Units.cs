@@ -62,6 +62,12 @@ namespace Kingdoms.Military
         /// <summary>Closer enemies cannot be shot at.</summary>
         public double MinRange;
 
+        /// <summary>Raised by one people only, and only a few at a time.</summary>
+        public bool Elite;
+
+        /// <summary>Never breaks and runs.</summary>
+        public bool Steadfast;
+
         /// <summary>One sentence for the interface: what the unit is good and bad at.</summary>
         public string Role = string.Empty;
         public bool Mounted;
@@ -84,19 +90,60 @@ namespace Kingdoms.Military
             new UnitDefinition { Id = "catapult", DisplayName = "Catapult", Role = "Stones for walls and crowds. Needs protection.", AssetId = "SM_AUR_Siege_Catapult", Soldiers = 3, Health = 34, Attack = 10, Defence = 6, Range = 60, MinRange = 14, Blast = 7, Speed = 1.3, SiegeDamage = 5, Interval = 6, Windup = 0.5, MissileSpeed = 24, Gold = 48, Cost = new[] { new ResourceAmount(ResourceType.Wood, 40), new ResourceAmount(ResourceType.Tools, 6) } },
         };
 
-        public static UnitDefinition Get(string id)
+        /// <summary>One company of every people that nobody else can raise.</summary>
+        public static readonly IReadOnlyList<UnitDefinition> Elites = new[]
+        {
+            new UnitDefinition { Id = "oath_knights", Elite = true, DisplayName = "Knights of the Oath", Role = "Heavy lancers. Their charge breaks almost any line.", AssetId = "SM_AUR_Unit_Elite", Soldiers = 7, Health = 24, Attack = 3.4, Defence = 9, Range = 3, Speed = 5.8, ChargeDamage = 11, AgainstRanged = 1.5, Mounted = true, SiegeDamage = 0.12, Interval = 1.4, Gold = 52, Cost = Tools(9) },
+            new UnitDefinition { Id = "wolfborn", Elite = true, Steadfast = true, DisplayName = "Wolfborn", Role = "Berserkers with great axes. They never run, but wear no armour.", AssetId = "SM_VAR_Unit_Elite", Soldiers = 10, Health = 15, Attack = 4.6, Defence = 3, Speed = 3.3, SiegeDamage = 0.4, Interval = 1.5, Windup = 0.5, Gold = 40, Cost = Tools(7) },
+            new UnitDefinition { Id = "sea_guard", Elite = true, DisplayName = "Sea Guard", Role = "Tridents behind round shields. Good against horses, arrows and swords.", AssetId = "SM_THA_Unit_Elite", Soldiers = 12, Health = 13, Attack = 2.8, Defence = 9, Range = 3, AgainstMounted = 2.4, ArrowWeakness = 0.65, Speed = 2.6, Interval = 1.5, Gold = 42, Cost = Tools(7) },
+            new UnitDefinition { Id = "moonbow", Elite = true, DisplayName = "Moonbow Rangers", Role = "The furthest and hardest shot of Eldoria, and quick on their feet.", AssetId = "SM_ELD_Unit_Elite", Soldiers = 10, Health = 9, Attack = 1.85, Defence = 3, Range = 46, Speed = 3.2, SiegeDamage = 0.03, Interval = 2.5, Windup = 0.55, MissileSpeed = 38, Gold = 44, Cost = Tools(6) },
+            new UnitDefinition { Id = "forge_guard", Elite = true, DisplayName = "Forge Guard", Role = "Slow giants in plate. Their hammers break men and walls.", AssetId = "SM_DRA_Unit_Elite", Soldiers = 10, Health = 17, Attack = 3.3, Defence = 13, Speed = 1.9, SiegeDamage = 0.95, Interval = 1.8, Windup = 0.6, Gold = 48, Cost = Tools(9) },
+        };
+
+        public static UnitDefinition Find(string id)
         {
             foreach (UnitDefinition definition in All)
             {
                 if (definition.Id == id) return definition;
             }
-            throw new KeyNotFoundException($"Unknown unit: {id}");
+            foreach (UnitDefinition definition in Elites)
+            {
+                if (definition.Id == id) return definition;
+            }
+            return null;
         }
+
+        public static UnitDefinition Get(string id) => Find(id) ?? throw new KeyNotFoundException($"Unknown unit: {id}");
 
         private static ResourceAmount[] Tools(int amount)
         {
             return new[] { new ResourceAmount(ResourceType.Tools, amount) };
         }
+    }
+
+    /// <summary>What a whole people does better or worse in battle. 1 changes nothing.</summary>
+    public sealed class CombatTrait
+    {
+        public static readonly CombatTrait None = new CombatTrait();
+
+        /// <summary>Loss of courage.</summary>
+        public double Fear = 1;
+        public double Charge = 1;
+        public double ArrowsTaken = 1;
+        public double BlowsTaken = 1;
+
+        /// <summary>Extra strength of a company that has lost nearly everybody; less before.</summary>
+        public double Fury;
+        public double Bow = 1;
+
+        /// <summary>Metres added to every bow.</summary>
+        public double BowReach;
+        public double Siege = 1;
+        public double Pace = 1;
+
+        /// <summary>Woods, or fords, do not slow these men.</summary>
+        public bool AtHomeInWoods;
+        public bool AtHomeInWater;
     }
 
     public readonly struct FormationEffect
@@ -235,6 +282,23 @@ namespace Kingdoms.Military
 
         /// <summary>Where the target stood when arrows left the bow.</summary>
         public Point HitPoint { get; set; }
+
+        /// <summary>Power of a ruler that lies on the company, -1 for none, and the tick when it fades.</summary>
+        public int Blessing { get; set; } = -1;
+
+        public long BlessedUntil { get; set; }
+
+        /// <summary>Tick at which called helpers ride home, 0 for everybody else.</summary>
+        public long LeavesAt { get; set; }
+
+        // Set anew in every tick from blessings and powers on the ground, therefore never saved.
+        public double Might { get; set; } = 1;
+
+        public double Haste { get; set; } = 1;
+
+        public double Breach { get; set; } = 1;
+
+        public bool Steady { get; set; }
 
         /// <summary>End of an advance. The company goes on when a fight on the way is over.</summary>
         public Point AdvanceGoal { get; set; }

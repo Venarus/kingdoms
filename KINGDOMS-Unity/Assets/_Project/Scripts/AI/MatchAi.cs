@@ -38,7 +38,11 @@ namespace Kingdoms.AI
             foreach (Realm realm in State.Realms)
             {
                 if (realm.Ai == null || realm.Defeated) continue;
-                if ((hour + realm.Id) % pause == 0) Command(realm);
+                if ((hour + realm.Id) % pause == 0)
+                {
+                    Command(realm);
+                    UsePowers(realm);
+                }
                 if ((hour + realm.Id) % (pause * 2) == 0)
                 {
                     Build(realm);
@@ -146,7 +150,8 @@ namespace Kingdoms.AI
             {
                 if (realm.Kingdom.Citizens.Count < 30) return;
                 // Not affordable now: the next kind is tried instead of waiting for ever.
-                if (world.Recruit(realm.Id, Army[(State.NextCompanyId + realm.Id * 5 + i) % Army.Length], out Company company) != RecruitResult.Recruited) continue;
+                string wanted = i == 0 && own >= 4 ? Peoples.Of(realm.Region).EliteId : Army[(State.NextCompanyId + realm.Id * 5 + i) % Army.Length];
+                if (world.Recruit(realm.Id, wanted, out Company company) != RecruitResult.Recruited) continue;
                 company.Formation = company.Definition.Mounted ? Formation.Wedge : Formation.Line;
                 own += 1;
             }
@@ -245,6 +250,43 @@ namespace Kingdoms.AI
                     continue;
                 }
                 if (goal == null && company.Order == OrderType.None && company.Position.DistanceTo(home) > 40 && !HoldsBanner(realm, company)) battle.OrderMove(company, home, true);
+            }
+        }
+
+        // A power is called where it does the most: help for own men in a fight, harm where enemies stand close together.
+        private void UsePowers(Realm realm)
+        {
+            Power[] powers = Peoples.Of(realm.Region).Powers;
+            for (int i = powers.Length - 1; i >= 0; i -= 1)
+            {
+                if (world.PowerObstacle(realm.Id, i) != null) continue;
+                Power power = powers[i];
+                if (power.Kind == PowerKind.Treasure)
+                {
+                    if (realm.Kingdom.Gold < 200) world.CastPower(realm.Id, i, default);
+                    continue;
+                }
+                bool harm = power.Kind == PowerKind.Frost || power.Kind == PowerKind.Broadside || power.Kind == PowerKind.Roots || power.Kind == PowerKind.Quake;
+                Point best = default;
+                double most = 0;
+                foreach (Company centre in world.CompaniesIn(RegionId.Battlefield))
+                {
+                    if (!centre.Fighting && !centre.Routing) continue;
+                    bool own = centre.OwnerId == realm.Id;
+                    if (own == harm || !own && !State.Diplomacy.AtWar(realm.Id, centre.OwnerId)) continue;
+                    double value = 0;
+                    bool witnessed = !harm;
+                    foreach (Company other in world.CompaniesIn(RegionId.Battlefield))
+                    {
+                        double distance = other.Position.DistanceTo(centre.Position);
+                        if (other.OwnerId == realm.Id && distance < 45) witnessed = true;
+                        if (distance <= Math.Max(power.Radius, 16) && (harm ? State.Diplomacy.AtWar(realm.Id, other.OwnerId) : other.OwnerId == realm.Id)) value += other.Definition.Elite ? 1.5 : 1;
+                    }
+                    if (!witnessed || value <= most) continue;
+                    most = value;
+                    best = centre.Position;
+                }
+                if (most >= (power.Cost >= 100 ? 3 : 2)) world.CastPower(realm.Id, i, best);
             }
         }
 

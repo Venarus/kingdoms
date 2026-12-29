@@ -163,12 +163,15 @@ namespace Kingdoms.UI
 
         private void Army(VisualElement into)
         {
+            People folk = Peoples.Of(Session.Region);
+            into.Add(Ui.Text(folk.TraitName, "section"));
+            into.Add(Ui.Text(folk.TraitText, "text"));
             into.Add(Ui.Text("Recruit", "section"));
-            foreach (UnitDefinition unit in AurenholdUnits.All)
+            foreach (UnitDefinition unit in new[] { AurenholdUnits.Get(folk.EliteId) }.Concat(AurenholdUnits.All))
             {
-                RecruitResult state = RecruitmentSystem.CanRecruit(Kingdom, unit);
+                RecruitResult state = Session.World.CanRecruit(GameSession.Player, unit);
                 VisualElement card = Ui.Box(
-                    state == RecruitResult.Recruited ? "card" : "card off",
+                    (state == RecruitResult.Recruited ? "card" : "card off") + (unit.Elite ? " elite" : ""),
                     Ui.Icon(Regional(unit.AssetId), "card-icon"),
                     Ui.Box("grow", Ui.Text($"{unit.DisplayName}, {unit.Soldiers} men", "card-name"), Ui.Text(unit.Role, "role"), Ui.Cost(unit.Cost, unit.Gold), state == RecruitResult.Recruited ? null : Ui.Text(Explain(state), "muted")));
                 string id = unit.Id;
@@ -197,6 +200,7 @@ namespace Kingdoms.UI
             switch (result)
             {
                 case RecruitResult.NoBarracks: return "Needs barracks";
+                case RecruitResult.TooMany: return "Three elite companies are in the field";
                 case RecruitResult.TooFewPeople: return "Not enough people";
                 case RecruitResult.TooExpensive: return "Gold or tools are missing";
                 default: return string.Empty;

@@ -36,6 +36,13 @@ namespace NUnit.Framework
 
         public static void IsFalse(bool value, string message = "expected false") => Check(!value, message);
 
+        public static void Greater(double a, double b, string message = null)
+        {
+            if (!(a > b)) throw new AssertionException($"expected {a} > {b} {message}");
+        }
+
+
+
         public static void Greater(int a, int b, string message = "") => Check(a > b, $"expected {a} > {b} {message}");
 
         public static void Less(double a, double b, string message = "") => Check(a < b, $"expected {a} < {b} {message}");

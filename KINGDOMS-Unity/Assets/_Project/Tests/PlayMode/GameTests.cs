@@ -274,6 +274,18 @@ namespace Kingdoms.Tests.PlayMode
                 yield return Click(new Vector2(ground.x, ground.y), MouseButton.Left);
                 Assert.AreEqual(before + 1, Session.Kingdom.Buildings.Count);
                 Assert.IsNull(hand.Placing);
+
+                // T asks for a place, the click calls the power there.
+                Session.Realm.Renown = 100;
+                yield return Keys(Key.T);
+                yield return Keys();
+                Assert.AreEqual(0, hand.AimingPower);
+                yield return Click(new Vector2(ground.x, ground.y), MouseButton.Left);
+                Assert.AreEqual(-1, hand.AimingPower);
+                Assert.AreEqual(1, Session.World.State.Powers.Count);
+                Assert.AreEqual(60, Session.Realm.Renown, 1);
+                yield return null;
+                Assert.AreEqual(1, Object.FindFirstObjectByType<PowerViews>().Count);
             }
             finally
             {

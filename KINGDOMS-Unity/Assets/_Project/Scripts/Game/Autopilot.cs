@@ -109,7 +109,7 @@ namespace Kingdoms.Game
                 Note($"returned to the running match as {Session.Realm.Name}, realm {GameSession.Player}, {Session.Kingdom.Buildings.Count} buildings");
                 yield break;
             }
-            Session.Choose(RegionId.Drakhmar, true);
+            Session.Choose((RegionId)Mathf.Clamp(Session.Seat, 1, 4), true);
             yield return new WaitForSecondsRealtime(0.7f);
             yield return Shot("lobby");
         }
@@ -132,6 +132,7 @@ namespace Kingdoms.Game
             float nextNote = 0;
             float nextWave = Time.realtimeSinceStartup + 40;
             int pictures = 0;
+            float nextPower = 0;
             float frames = 0;
             float started = Time.realtimeSinceStartup;
             while (Time.realtimeSinceStartup < end && Session.InMatch && !Session.Match.Over)
@@ -139,6 +140,12 @@ namespace Kingdoms.Game
                 frames += 1;
                 Company fighter = Own().Find(c => c.Fighting) ?? Own().FirstOrDefault();
                 if (fighter != null) View.Rig.JumpTo(fighter.Position.X, fighter.Position.Z, 205, 62);
+                for (int i = 0; i < 2 && fighter != null && fighter.Fighting && Time.realtimeSinceStartup > nextPower; i += 1)
+                {
+                    if (Session.World.PowerObstacle(GameSession.Player, i) != null) continue;
+                    nextPower = Time.realtimeSinceStartup + 3;
+                    Session.Issue(new Command { Type = CommandType.CastPower, A = i, X = fighter.Position.X, Z = fighter.Position.Z });
+                }
                 if (fighter != null && fighter.Fighting && pictures < 3)
                 {
                     pictures += 1;
@@ -148,14 +155,14 @@ namespace Kingdoms.Game
                 if (Time.realtimeSinceStartup > nextWave)
                 {
                     nextWave = Time.realtimeSinceStartup + 25;
-                    foreach (string unit in new[] { "spearmen", "archers", "infantry" }) Session.Issue(new Command { Type = CommandType.Recruit, Text = unit });
+                    foreach (string unit in new[] { Peoples.Of(Session.Region).EliteId, "archers", "infantry" }) Session.Issue(new Command { Type = CommandType.Recruit, Text = unit });
                     Selection.Instance.SelectArmy();
                     Selection.Instance.Command(CommandType.AttackMove, 0, 0, 0);
                 }
                 if (Time.realtimeSinceStartup > nextNote)
                 {
                     nextNote = Time.realtimeSinceStartup + 15;
-                    Note($"turn {Session.Turn}, corrections {Session.Corrections}, soldiers {string.Join("/", Session.World.State.Realms.Select(r => Session.World.State.Army.Where(e => e.Company.OwnerId == r.Id).Sum(e => e.Company.Soldiers)))}, banners {string.Join("/", Session.World.State.Realms.Select(r => Session.Match.Banners.Count(b => b.OwnerId == r.Id)))}");
+                    Note($"turn {Session.Turn}, corrections {Session.Corrections}, powers called {Session.World.State.News.Count(n => n.Text.Contains(" calls "))}, elite companies {Session.World.State.Army.Count(e => e.Company.Definition.Elite)}, soldiers {string.Join("/", Session.World.State.Realms.Select(r => Session.World.State.Army.Where(e => e.Company.OwnerId == r.Id).Sum(e => e.Company.Soldiers)))}, banners {string.Join("/", Session.World.State.Realms.Select(r => Session.Match.Banners.Count(b => b.OwnerId == r.Id)))}");
                 }
                 yield return null;
             }

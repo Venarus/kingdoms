@@ -119,7 +119,8 @@ namespace Kingdoms.UI
                 case "archers": return "A";
                 case "cavalry": return "C";
                 case "ram": return "R";
-                default: return "K";
+                case "catapult": return "K";
+                default: return "E";
             }
         }
 

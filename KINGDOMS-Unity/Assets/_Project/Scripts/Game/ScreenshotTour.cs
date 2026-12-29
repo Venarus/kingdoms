@@ -44,6 +44,12 @@ namespace Kingdoms.Game
             // The menu has applied the player's own setting by now; a pointer at the screen edge must not move the tour.
             View.EdgeScrolling = false;
             string part = at + 2 < arguments.Length && !arguments[at + 2].StartsWith("-") ? arguments[at + 2] : "all";
+            if (part == "peoples")
+            {
+                yield return FivePeoples();
+                Application.Quit();
+                yield break;
+            }
             if (part == "profile")
             {
                 yield return Profile();
@@ -214,6 +220,46 @@ namespace Kingdoms.Game
             }
 
             yield return Eight();
+        }
+
+        // The elite company and both powers of every people in a small battle.
+        private IEnumerator FivePeoples()
+        {
+            ShowFront("single");
+            yield return Shot("menu_peoples");
+            foreach (RegionId people in new[] { RegionId.Aurenhold, RegionId.Varkhen, RegionId.Thalmor, RegionId.Eldraeth, RegionId.Drakhmar })
+            {
+                string name = people.ToString().ToLowerInvariant();
+                Session.Skirmish("Alaric", people, Rules(RegionId.Aurenhold, 1, 7));
+                yield return new WaitForSecondsRealtime(1.5f);
+                Realm realm = Session.World.State.Realms[0];
+                Point field = Clearing();
+                string elite = Peoples.Of(people).EliteId;
+                var own = new List<Company>();
+                var foes = new List<Company>();
+                for (int i = 0; i < 3; i += 1)
+                {
+                    own.Add(Muster(0, i == 1 ? "infantry" : elite, field.X + (i - 1) * 9, field.Z + 13));
+                    foes.Add(Muster(1, i == 1 ? "heavy_infantry" : "infantry", field.X + (i - 1) * 9, field.Z - 13));
+                }
+                View.Rig.JumpTo(field.X, field.Z + 2, 205, 44);
+                yield return new WaitForSecondsRealtime(1.2f);
+                yield return Shot($"people_{name}_elite");
+                Send(own, CommandType.AttackMove, field.X, field.Z - 13);
+                Send(foes, CommandType.AttackMove, field.X, field.Z + 13);
+                yield return new WaitForSecondsRealtime(4);
+                View.Rig.JumpTo(field.X, field.Z, 205, 66);
+                for (int index = 0; index < 2; index += 1)
+                {
+                    realm.Renown = 200;
+                    bool cast = Session.Issue(new Command { Type = CommandType.CastPower, A = index, X = field.X, Z = field.Z });
+                    report.Add($"{people}: {Peoples.Of(people).Powers[index].Name} {(cast ? "worked" : "was refused")}");
+                    yield return new WaitForSecondsRealtime(2.1f);
+                    yield return Shot($"people_{name}_power{index + 1}");
+                }
+                yield return new WaitForSecondsRealtime(1);
+            }
+            File.WriteAllLines(Path.Combine(folder, "peoples.txt"), report);
         }
 
         // Which part of the game takes the time: everything is switched off once.

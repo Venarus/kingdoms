@@ -154,6 +154,11 @@ Files: `exports/glb/<id>.glb`, shared textures in `exports/textures`.
 | `SM_DRA_Unit_Spearman` | Drakhmar spearman | character | 0.8 x 1.5 x 2.9 | 1844 | 10 | pass |
 | `SM_DRA_Unit_Archer` | Drakhmar archer | character | 0.7 x 1.4 x 1.8 | 2030 | 6 | pass |
 | `SM_DRA_Unit_Cavalry` | Drakhmar horseman | character | 0.8 x 2.1 x 2.9 | 3936 | 11 | pass |
+| `SM_AUR_Unit_Elite` | Knights of the Oath | character | 0.7 x 2.7 x 3.4 | 3976 | 11 | pass |
+| `SM_VAR_Unit_Elite` | Wolfborn | character | 0.7 x 1.9 x 1.6 | 2084 | 9 | pass |
+| `SM_THA_Unit_Elite` | Sea Guard | character | 0.7 x 1.9 x 2.3 | 2320 | 10 | pass |
+| `SM_ELD_Unit_Elite` | Moonbow Rangers | character | 0.6 x 1.9 x 1.5 | 2274 | 8 | pass |
+| `SM_DRA_Unit_Elite` | Forge Guard | character | 0.8 x 1.5 x 1.6 | 2284 | 8 | pass |
 | `SM_AUR_Siege_Ram` | Covered battering ram | siege | 2.8 x 3.5 x 5.8 | 3872 / 1300 / 984 | 6 | pass |
 | `SM_AUR_Siege_Catapult` | Mangonel | siege | 2.6 x 2.2 x 5.3 | 1380 / 676 / 676 | 5 | pass |
 | `SM_Tree_Oak_A` | Oak, broad crown | vegetation | 8.9 x 9.8 x 9.3 | 2120 / 600 / 216 | 2 | pass |

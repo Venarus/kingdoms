@@ -46,6 +46,9 @@ namespace Kingdoms.UI
         private SmallMap map;
         private VisualElement hudRoot;
         private VisualElement standings;
+        private VisualElement powers;
+        private string powersSignature = string.Empty;
+        private string powerHint = string.Empty;
         private VisualElement result;
         private VisualElement speedRow;
         private string standingsSignature = string.Empty;
@@ -122,6 +125,7 @@ namespace Kingdoms.UI
             mood.EnableInClassList("good", happiness >= 65);
             RefreshNews(session.World.State);
             RefreshStandings(session);
+            RefreshPowers(session);
             if (open != null)
             {
                 string now = panels.Signature(open);
@@ -166,6 +170,8 @@ namespace Kingdoms.UI
             signature = string.Empty;
             contextSignature = string.Empty;
             standingsSignature = string.Empty;
+            powersSignature = string.Empty;
+            powerHint = string.Empty;
             newsCount = -1;
             if (GameSession.Instance.Corrected) return;
             watching = false;
@@ -229,6 +235,9 @@ namespace Kingdoms.UI
             }
             hud.Add(tabRow);
 
+            powers = Ui.Box("panel powers");
+            powers.style.display = DisplayStyle.None;
+            hud.Add(powers);
             side = Ui.Box("panel side");
             side.style.display = DisplayStyle.None;
             sideContent = new ScrollView(ScrollViewMode.Vertical) { horizontalScrollerVisibility = ScrollerVisibility.Hidden };
@@ -280,7 +289,7 @@ namespace Kingdoms.UI
             if (keyboard != null)
             {
                 bool placing = Selection.Instance != null && Selection.Instance.Placing != null;
-                bool aiming = Selection.Instance != null && Selection.Instance.AimingAdvance;
+                bool aiming = Selection.Instance != null && (Selection.Instance.AimingAdvance || Selection.Instance.AimingPower >= 0);
                 if (keyboard.escapeKey.wasPressedThisFrame && !placing && !aiming) ToggleMenu();
                 if (!menu.IsOpen)
                 {
@@ -334,6 +343,7 @@ namespace Kingdoms.UI
             {
                 text = selection.PlacementState == PlacementResult.Allowed ? "Click to build. R turns, Shift builds several, right click cancels." : Panels.Explain(selection.PlacementState);
             }
+            else if (powerHint.Length > 0) text = powerHint;
             else if (GameSession.Instance.MatchMessage.Length > 0) text = GameSession.Instance.MatchMessage;
             else if (selection != null && selection.Hovered != null)
             {
@@ -360,6 +370,42 @@ namespace Kingdoms.UI
                 shown += 1;
             }
             if (shown == 0) news.Add(Ui.Text("Your reign begins.", "news-line muted"));
+        }
+
+        // Renown of the ruler and the two powers of the people.
+        private void RefreshPowers(GameSession session)
+        {
+            bool shown = session.Match != null && !session.Realm.Defeated && !session.Match.Over;
+            powers.style.display = shown ? DisplayStyle.Flex : DisplayStyle.None;
+            if (!shown || Selection.Instance == null) return;
+            People folk = Peoples.Of(session.Region);
+            int aiming = Selection.Instance.AimingPower;
+            string now = $"{(int)session.Realm.Renown} {aiming} {session.World.PowerObstacle(GameSession.Player, 0)} {session.World.PowerObstacle(GameSession.Player, 1)}";
+            if (now == powersSignature) return;
+            powersSignature = now;
+            powers.Clear();
+            powers.Add(Ui.Box("between", Ui.Text("Renown", "power-title"), Ui.Text(((int)session.Realm.Renown).ToString(), "power-title")));
+            for (int i = 0; i < folk.Powers.Length; i += 1)
+            {
+                int index = i;
+                Power power = folk.Powers[i];
+                string obstacle = session.World.PowerObstacle(GameSession.Player, i);
+                float share = obstacle == null ? 1 : Mathf.Min((float)session.Realm.Renown / power.Cost, 1 - Mathf.Max(0, session.Realm.PowerReady[i] - session.World.State.Tick) / (power.RestSeconds * 10f));
+                VisualElement card = Ui.Box(
+                    obstacle != null ? "power off" : aiming == i ? "power on" : "power",
+                    Ui.Box("between", Ui.Text(power.Name, "power-name"), Ui.Text(i == 0 ? "T" : "Y", "muted")),
+                    Ui.Bar(share, PowerViews.ColorOf(power.Kind)),
+                    Ui.Text(obstacle ?? (aiming == i ? "Choose a place" : $"Ready, {power.Cost} renown"), obstacle == null ? "role good" : "role"));
+                card.RegisterCallback<ClickEvent>(_ =>
+                {
+                    AudioDirector.Play(Sound.Click);
+                    Selection.Instance.AimPower(index);
+                    Refresh();
+                });
+                card.RegisterCallback<PointerEnterEvent>(_ => powerHint = $"{power.Name}. {power.Text}");
+                card.RegisterCallback<PointerLeaveEvent>(_ => powerHint = string.Empty);
+                powers.Add(card);
+            }
         }
 
         // Who is still in the match, and how many banners everybody holds.

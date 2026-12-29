@@ -24,12 +24,14 @@ namespace Kingdoms.World
         private readonly Dictionary<RegionId, RegionMap> maps = new Dictionary<RegionId, RegionMap>();
         private readonly Dictionary<int, KingdomSimulation> kingdoms = new Dictionary<int, KingdomSimulation>();
         private readonly Dictionary<RegionId, List<Company>> companies = new Dictionary<RegionId, List<Company>>();
+        private readonly PowerSystem powers;
         private double leftover;
 
         public WorldSimulation(WorldState state, BuildingCatalog catalog, Func<RegionId, ITerrain> terrains)
         {
             State = state;
             Catalog = catalog;
+            powers = new PowerSystem(this);
             foreach (RegionId region in Enum.GetValues(typeof(RegionId)))
             {
                 // A match has one land for all, a campaign one for every region.
@@ -173,8 +175,9 @@ namespace Kingdoms.World
             }
             foreach (KeyValuePair<RegionId, List<Company>> entry in companies)
             {
-                if (entry.Value.Count == 0) continue;
+                if (entry.Value.Count == 0 && State.Powers.Count == 0) continue;
                 int before = entry.Value.Count;
+                if (State.Match != null) powers.Step(entry.Value, maps[entry.Key].Battle, maps[entry.Key].Damage);
                 maps[entry.Key].Battle.Step(entry.Value, TickSeconds);
                 ShootFromTowers(entry.Key, entry.Value);
                 if (entry.Value.Count < before) State.Army.RemoveAll(e => e.Company.Soldiers <= 0);
@@ -223,9 +226,44 @@ namespace Kingdoms.World
             return result;
         }
 
+        public const int EliteLimit = 3;
+
+        /// <summary>May this kingdom raise the unit now? Elite companies belong to one people and stay few.</summary>
+        public RecruitResult CanRecruit(int realmId, UnitDefinition unit)
+        {
+            Realm realm = State.Find(realmId);
+            if (unit.Elite)
+            {
+                if (Peoples.Of(realm.Region).EliteId != unit.Id) return RecruitResult.OtherPeople;
+                if (State.Army.FindAll(e => e.Company.OwnerId == realmId && e.Company.Definition == unit && e.Company.LeavesAt == 0).Count >= EliteLimit) return RecruitResult.TooMany;
+            }
+            return RecruitmentSystem.CanRecruit(realm.Kingdom, unit);
+        }
+
+        public string PowerObstacle(int realmId, int index) => powers.Obstacle(State.Find(realmId), index);
+
+        public bool CastPower(int realmId, int index, Point place)
+        {
+            Realm realm = State.Find(realmId);
+            return powers.Cast(realm, index, place, companies[realm.Land]);
+        }
+
+        /// <summary>Puts a company on the field without barracks, for helpers who follow a call.</summary>
+        public Company Call(Realm realm, UnitDefinition unit, Point place)
+        {
+            var company = new Company(State.NextCompanyId, realm.Id, unit, Free(realm.Land, place));
+            State.NextCompanyId += 1;
+            State.Army.Add(new ArmyEntry { Company = company, Region = realm.Land });
+            Enter(realm.Land, company);
+            return company;
+        }
+
         public RecruitResult Recruit(int realmId, string unitId, out Company company)
         {
             Realm realm = State.Find(realmId);
+            company = null;
+            RecruitResult allowed = CanRecruit(realmId, AurenholdUnits.Get(unitId));
+            if (allowed != RecruitResult.Recruited) return allowed;
             RecruitResult result = RecruitmentSystem.Recruit(realm.Kingdom, realmId, AurenholdUnits.Get(unitId), State.NextCompanyId, out company);
             if (company == null) return result;
             State.NextCompanyId += 1;
@@ -273,7 +311,7 @@ namespace Kingdoms.World
         {
             ArmyEntry entry = State.Army.Find(e => e.Company == company);
             Realm realm = State.Find(company.OwnerId);
-            if (entry == null || entry.TravelHours > 0 || entry.Region != realm.Land || company.Fighting) return false;
+            if (entry == null || entry.TravelHours > 0 || entry.Region != realm.Land || company.Fighting || company.LeavesAt > 0) return false;
             State.Army.Remove(entry);
             RecruitmentSystem.Disband(realm.Kingdom, companies[entry.Region], company);
             return true;
@@ -374,7 +412,7 @@ namespace Kingdoms.World
                     {
                         if (!building.IsWorking || building.Definition.GoldPerDay == 0) continue;
                         markets += 1;
-                        Earn(kingdom, building.Definition.GoldPerDay);
+                        Earn(kingdom, (int)Math.Round(building.Definition.GoldPerDay * Peoples.Of(realm.Region).Market));
                     }
                     kingdom.TradeCapacity += 20 + 30 * markets;
                 }
@@ -480,6 +518,7 @@ namespace Kingdoms.World
         private void MatchHour()
         {
             foreach (Banner banner in State.Match.Banners) Contest(banner);
+            foreach (Realm realm in State.Realms) PowerSystem.Honour(realm, 0.1);
             foreach (Realm realm in State.Realms)
             {
                 if (!realm.Defeated && !realm.Kingdom.Buildings.Exists(b => b.Definition.Id == AurenholdBuildings.Stronghold)) Defeat(realm);
@@ -519,6 +558,7 @@ namespace Kingdoms.World
             Realm owner = State.Find(banner.OwnerId);
             if (owner == null || owner.Defeated) return;
             long hour = State.Tick / TicksPerHour;
+            PowerSystem.Honour(owner, 0.14);
             if (banner.Kind == BannerKind.Gold) Earn(owner.Kingdom, 2);
             else if (banner.Kind == BannerKind.Crossing) Earn(owner.Kingdom, 1);
             else if (hour % 4 == banner.Id % 4)
@@ -662,7 +702,11 @@ namespace Kingdoms.World
                 this.region = region;
                 Terrain = terrain;
                 Paths = new PathGrid(terrain);
-                Battle = new BattleSystem(terrain, Paths, this, (a, b) => world.State.Diplomacy.AtWar(a, b));
+                Battle = new BattleSystem(terrain, Paths, this, (a, b) => world.State.Diplomacy.AtWar(a, b))
+                {
+                    TraitOf = id => world.State.Find(id) == null ? CombatTrait.None : Peoples.Of(world.State.Find(id).Region).Combat,
+                    Slain = (by, company, men) => PowerSystem.Honour(world.State.Find(by), men * (company.Definition.Elite ? 22.0 : 13.0) / company.Definition.Soldiers),
+                };
             }
 
             public ITerrain Terrain { get; }
@@ -736,7 +780,7 @@ namespace Kingdoms.World
             {
                 Building building = Find(id, out Realm realm);
                 if (building == null) return;
-                building.Wear += amount;
+                building.Wear += amount * Peoples.Of(realm.Region).Walls;
                 int whole = (int)building.Wear;
                 if (whole == 0) return;
                 building.Wear -= whole;

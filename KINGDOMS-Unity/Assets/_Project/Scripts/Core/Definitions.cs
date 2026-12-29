@@ -124,7 +124,7 @@ namespace Kingdoms.Core
                 new BuildingDefinition { Id = "barracks", DisplayName = "Barracks", AssetId = "SM_AUR_Barracks_A", Width = 14, Depth = 9, Cost = Cost(24, 24), BuildWork = 48, MaxHealth = 260 },
                 new BuildingDefinition { Id = "watchtower", DisplayName = "Watchtower", AssetId = "SM_AUR_Castle_Tower_B", Width = 7, Depth = 7, Cost = Cost(8, 34), BuildWork = 44, MaxHealth = 420, ArrowDamage = 6, ArrowRange = 40 },
                 new BuildingDefinition { Id = "market", DisplayName = "Market", AssetId = "SM_AUR_Market_A", Width = 11, Depth = 9, Cost = Cost(22, 8), BuildWork = 30, MaxHealth = 140, GoldPerDay = 14 },
-                new BuildingDefinition { Id = Stronghold, DisplayName = "Stronghold", AssetId = "SM_AUR_Stronghold_A", Width = 38, Depth = 33, BuildWork = 1, MaxHealth = 2000, Housing = 30, Jobs = 6, Occupation = Occupation.Carrier, Storage = 2600, ArrowDamage = 13, ArrowRange = 48, Buildable = false },
+                new BuildingDefinition { Id = Stronghold, DisplayName = "Stronghold", AssetId = "SM_AUR_Stronghold_A", Width = 38, Depth = 33, BuildWork = 1, MaxHealth = 2300, Housing = 30, Jobs = 6, Occupation = Occupation.Carrier, Storage = 2600, ArrowDamage = 13, ArrowRange = 48, Buildable = false },
             });
         }
 

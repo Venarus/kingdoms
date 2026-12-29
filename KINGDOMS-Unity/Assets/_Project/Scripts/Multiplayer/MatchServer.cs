@@ -19,7 +19,7 @@ namespace Kingdoms.Multiplayer
     /// </summary>
     public sealed class MatchServer : IDisposable
     {
-        public const int Protocol = 2;
+        public const int Protocol = 3;
         public const int TicksPerTurn = 2;
         public const int TurnsPerChecksum = 25;
         public const int MaxPlayers = MatchSettings.MaxRealms;

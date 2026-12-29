@@ -1,7 +1,7 @@
 // Citizens and soldiers. Every figure is assembled from the same parts with its own proportions,
 // clothes, armour, hair and equipment.
 import {
-  HORSE, HUMAN, backpack, bow, drawHorse, drawPerson, figureClips, shield, spear, sword, tool,
+  HORSE, HUMAN, backpack, battleaxe, bow, drawHorse, drawPerson, figureClips, shield, spear, sword, tool, trident, warhammer,
 } from '../../src/geometry/character.js';
 
 const RIDER = [0, 0.76, 0.02];
@@ -111,4 +111,60 @@ function army(code) {
   ];
 }
 
-export const armies = Object.keys(PEOPLES).flatMap(army);
+// The elite company that only this people can raise.
+const ELITE = {
+  AUR: {
+    name: 'Knights of the Oath',
+    stance: 'spear',
+    look: { armour: 'plate', tabard: [0.62, 0.5, 0.16], headgear: 'great', plume: [0.75, 0.62, 0.2], cape: [0.5, 0.06, 0.065], build: 1.1 },
+    mounted: { coat: [0.78, 0.75, 0.7], mane: [0.55, 0.5, 0.44], cloth: [0.5, 0.06, 0.065] },
+    gear: (f) => {
+      spear(f, { length: 2.75 });
+      shield(f, { shape: 'kite', color: [0.62, 0.5, 0.16], trim: 'M_Gold', size: 0.42 });
+    },
+  },
+  VAR: {
+    name: 'Wolfborn',
+    stance: 'sword',
+    look: { armour: null, top: [0.3, 0.24, 0.19], chest: [0.22, 0.17, 0.13], cape: [0.46, 0.42, 0.37], headgear: 'dome', beard: true, hair: [0.68, 0.36, 0.14], build: 1.24, bracers: true, shortSleeves: true, plume: [0.42, 0.38, 0.34], legs: [0.24, 0.2, 0.17] },
+    scale: [1.07, 1.05, 1.07],
+    gear: (f) => battleaxe(f),
+  },
+  THA: {
+    name: 'Sea Guard',
+    stance: 'spear',
+    look: { armour: 'plate', tabard: [0.86, 0.84, 0.78], headgear: 'nasal', plume: [0.05, 0.42, 0.46], cape: [0.05, 0.32, 0.35], build: 1.06 },
+    gear: (f) => {
+      trident(f);
+      shield(f, { shape: 'round', color: [0.05, 0.38, 0.42], trim: 'M_Gold', size: 0.42 });
+    },
+  },
+  ELD: {
+    name: 'Moonbow Rangers',
+    stance: 'bow',
+    look: { armour: 'mail', tabard: [0.72, 0.76, 0.8], headgear: 'hood', hat: [0.62, 0.68, 0.74], cape: [0.55, 0.62, 0.7], bracers: true },
+    gear: (f) => bow(f),
+  },
+  DRA: {
+    name: 'Forge Guard',
+    stance: 'sword',
+    look: { armour: 'plate', tabard: [0.55, 0.2, 0.04], headgear: 'great', plume: [0.7, 0.24, 0.04], cape: [0.2, 0.17, 0.15], build: 1.36 },
+    gear: (f) => warhammer(f),
+  },
+};
+
+function elite(code) {
+  const p = PEOPLES[code];
+  const own = ELITE[code];
+  const base = { hair: p.hair, beard: p.beard, skin: p.skin, metal: p.metal, trim: 'M_Gold', emblem: true, pouch: false, top: p.second, legs: p.second.map((c) => c * 0.5) };
+  return figure(`SM_${code}_Unit_Elite`, own.name, 'character', p.region, {
+    clips: soldier,
+    scale: own.scale ?? p.scale,
+    stance: own.stance,
+    look: { ...base, ...own.look },
+    mounted: own.mounted,
+    gear: own.gear,
+  });
+}
+
+export const armies = [...Object.keys(PEOPLES).flatMap(army), ...Object.keys(ELITE).map(elite)];

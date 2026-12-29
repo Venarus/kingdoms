@@ -10,12 +10,11 @@ namespace Kingdoms.Game
         private readonly List<GameObject> poles = new List<GameObject>();
         private readonly List<int> owners = new List<int>();
         private MaterialPropertyBlock block;
-        private Mesh ring;
+        private readonly List<Mesh> rings = new List<Mesh>();
 
         private void Start()
         {
             block = new MaterialPropertyBlock();
-            ring = CompanyViews.Ring(72, 1.022f);
             GameSession.Instance.WorldChanged += Clear;
         }
 
@@ -27,7 +26,9 @@ namespace Kingdoms.Game
         private void Clear()
         {
             foreach (GameObject pole in poles) Destroy(pole);
+            foreach (Mesh ring in rings) Destroy(ring);
             poles.Clear();
+            rings.Clear();
             owners.Clear();
         }
 
@@ -46,6 +47,7 @@ namespace Kingdoms.Game
                 {
                     poles.Add(Instantiate(session.Library.Prefab("SM_Banner_A"), place, Quaternion.Euler(0, 20, 0), transform));
                     owners.Add(int.MinValue);
+                    rings.Add(PowerViews.GroundRing(session, session.OnGround(banner.Place.X, banner.Place.Z), (float)Banner.Radius, 0.3f));
                 }
                 if (owners[i] != banner.OwnerId)
                 {
@@ -60,8 +62,7 @@ namespace Kingdoms.Game
                 color.a = 0.5f;
                 block.Clear();
                 block.SetColor("_BaseColor", color);
-                float size = (float)Banner.Radius;
-                Graphics.RenderMesh(new RenderParams(session.Library.ghost) { matProps = block }, ring, 0, Matrix4x4.TRS(session.OnGround(banner.Place.X, banner.Place.Z) + Vector3.up * 0.2f, Quaternion.identity, new Vector3(size, 1, size)));
+                Graphics.RenderMesh(new RenderParams(session.Library.ghost) { matProps = block }, rings[i], 0, Matrix4x4.identity);
             }
         }
     }
