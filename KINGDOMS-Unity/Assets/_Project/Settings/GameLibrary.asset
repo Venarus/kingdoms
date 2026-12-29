@@ -1,0 +1,772 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8407b7ff1882a9c46b1f7654ee66523c, type: 3}
+  m_Name: GameLibrary
+  m_EditorClassIdentifier: Kingdoms.Game::Kingdoms.Game.GameLibrary
+  entries:
+  - id: SM_AUR_Castle_Wall_4m
+    displayName: Curtain wall module, 4 m
+    category: castle
+    prefab: {fileID: 8138087399018503709, guid: 392c270fcaac163468a59218f8c8bac8, type: 3}
+    icon: {fileID: 0}
+  - id: SM_AUR_Castle_Tower_A
+    displayName: Round tower with spire
+    category: castle
+    prefab: {fileID: 563238794795589478, guid: 65b99dfbd367e9e4fb4bfa26c20d9549, type: 3}
+    icon: {fileID: 0}
+  - id: SM_AUR_Castle_Tower_B
+    displayName: Round tower, open platform
+    category: castle
+    prefab: {fileID: 7646422449265787004, guid: 04e44d1a114f0ec48b82731c56b3caed, type: 3}
+    icon: {fileID: 2800000, guid: 2c3b37781cde9ce41855371b7a6cac93, type: 3}
+  - id: SM_AUR_Castle_Gatehouse_A
+    displayName: Twin-towered gatehouse
+    category: castle
+    prefab: {fileID: 3769073150702846180, guid: 2a14c7d0543704e4dbe61b8b7c55c8f7, type: 3}
+    icon: {fileID: 0}
+  - id: SM_AUR_Castle_Keep_A
+    displayName: Royal keep
+    category: castle
+    prefab: {fileID: 3879006815071213209, guid: f4695c6ff059fcf4487aa46928304d71, type: 3}
+    icon: {fileID: 0}
+  - id: SM_AUR_Castle_GreatHall_A
+    displayName: Great hall
+    category: castle
+    prefab: {fileID: 6772089109648584788, guid: ac9481ab38eb5b14cb42719af540540f, type: 3}
+    icon: {fileID: 0}
+  - id: SM_AUR_House_Small_A
+    displayName: Peasant cottage, thatched
+    category: building
+    prefab: {fileID: 4101287268020533424, guid: 1c7ed8260b867204bab3fef64f851fa5, type: 3}
+    icon: {fileID: 2800000, guid: 56efe8a45ea867548a0ff157e20143b2, type: 3}
+  - id: SM_AUR_House_Small_B
+    displayName: Peasant cottage, rubble stone
+    category: building
+    prefab: {fileID: 5815033610281448002, guid: 9b537e6ec1433b347a49a652136d99ff, type: 3}
+    icon: {fileID: 2800000, guid: 15714a861bf514d4c9162c3e0183fc93, type: 3}
+  - id: SM_AUR_House_Medium_A
+    displayName: Townhouse with jettied upper floor
+    category: building
+    prefab: {fileID: 7013777969372954465, guid: 846108eae548c7a4b92c12001abe6f2c, type: 3}
+    icon: {fileID: 2800000, guid: dafc5b4fb731515469babdc60b215f2a, type: 3}
+  - id: SM_AUR_House_Medium_B
+    displayName: Gable-fronted craftsman house
+    category: building
+    prefab: {fileID: 5603577624718268518, guid: b326dad2d4e774446b99e71114bbcbde, type: 3}
+    icon: {fileID: 2800000, guid: 705f80c28c3962f44ad1558e1ea63806, type: 3}
+  - id: SM_AUR_House_Medium_C
+    displayName: L-shaped farmhouse
+    category: building
+    prefab: {fileID: 8908310171381628771, guid: 42a0f300274d9574b90e098b701a5dd4, type: 3}
+    icon: {fileID: 2800000, guid: cb755a6e54e5dbb4cb7a9604c4b690ba, type: 3}
+  - id: SM_AUR_House_Wealthy_A
+    displayName: Merchant house, three storeys
+    category: building
+    prefab: {fileID: 2674932380048237498, guid: bc5ae6810877e824c8f4c65c5bee8d86, type: 3}
+    icon: {fileID: 2800000, guid: 0c3320439187bd049b482baacc111079, type: 3}
+  - id: SM_AUR_Inn_A
+    displayName: The Golden Sheaf inn
+    category: building
+    prefab: {fileID: 381924757965715857, guid: 25d302893479d924a999293532de2435, type: 3}
+    icon: {fileID: 2800000, guid: daa31ba495c452c429da0165f2fb58c4, type: 3}
+  - id: SM_AUR_Blacksmith_A
+    displayName: Smithy with open forge
+    category: building
+    prefab: {fileID: 1832330731441799714, guid: 2f4fcb69c6e860e439f350e9cb52e8b5, type: 3}
+    icon: {fileID: 2800000, guid: 9dd044af6813ec943a62ea0787946356, type: 3}
+  - id: SM_AUR_Barn_A
+    displayName: Timber barn
+    category: building
+    prefab: {fileID: 2429462815527832947, guid: b2a6b7218e2f34f408cdc4d6da1abe9c, type: 3}
+    icon: {fileID: 2800000, guid: 48643b0960eb625448812ec1a52502ff, type: 3}
+  - id: SM_AUR_Chapel_A
+    displayName: Village chapel with spire
+    category: building
+    prefab: {fileID: 9137014650847487369, guid: 940a0bb4c835856419bc9b2f3de532f2, type: 3}
+    icon: {fileID: 2800000, guid: 2a0c74b81a8fbde47914c09f2b895977, type: 3}
+  - id: SM_AUR_Windmill_A
+    displayName: Tower windmill
+    category: building
+    prefab: {fileID: 7197252326965238848, guid: a69e4cbca815eb24c86a8cd6daa62415, type: 3}
+    icon: {fileID: 2800000, guid: bf90634d8ac89254d815c63846059c42, type: 3}
+  - id: SM_AUR_Warehouse_A
+    displayName: Warehouse with hoist
+    category: building
+    prefab: {fileID: 950305222118717216, guid: 7778d7cadb0d21b449ac875d893e6f93, type: 3}
+    icon: {fileID: 2800000, guid: de8a10a6b5df8ec49bc794720a0a7635, type: 3}
+  - id: SM_AUR_Bakery_A
+    displayName: Bakery with stone oven
+    category: building
+    prefab: {fileID: 3831626191159009124, guid: d03164ffd3663d2409c3fe0d03b98d21, type: 3}
+    icon: {fileID: 2800000, guid: f32cdc678056a864583622e1d2bfe267, type: 3}
+  - id: SM_AUR_Woodcutter_A
+    displayName: Woodcutter yard
+    category: building
+    prefab: {fileID: 5689348723526741408, guid: 70a845b15741dc446b946de44c6c98bb, type: 3}
+    icon: {fileID: 2800000, guid: e86599a2cd53af04b8d2d4a737e970b2, type: 3}
+  - id: SM_AUR_Quarry_A
+    displayName: Quarry with treadwheel crane
+    category: building
+    prefab: {fileID: 3733467829002270972, guid: dbe60809d3d876a4d9bf40f8b0ce38c9, type: 3}
+    icon: {fileID: 2800000, guid: e317866882feec34895e0e784b8f5f7f, type: 3}
+  - id: SM_AUR_IronMine_A
+    displayName: Iron mine adit
+    category: building
+    prefab: {fileID: 1645836097367482338, guid: a79de3dee3047e0428fbe0dec655adc6, type: 3}
+    icon: {fileID: 2800000, guid: 1b3de0a753963644da726446203f82a7, type: 3}
+  - id: SM_AUR_Smelter_A
+    displayName: Smelting furnace
+    category: building
+    prefab: {fileID: 3221140278189197186, guid: dc91780144471ad44ad115b62f8e6b2d, type: 3}
+    icon: {fileID: 2800000, guid: 2a577982ff8402d45aaf6632a0d1dc9f, type: 3}
+  - id: SM_AUR_Barracks_A
+    displayName: Barracks
+    category: building
+    prefab: {fileID: 3241951966136980760, guid: 71ff0ee8c9e68b742bbc76b70b998dfc, type: 3}
+    icon: {fileID: 2800000, guid: 5439e4b622f0ea747b2a1b3b493b9a6f, type: 3}
+  - id: SM_AUR_Stable_A
+    displayName: Stable
+    category: building
+    prefab: {fileID: 1046364768790143722, guid: 609fe01e94b9e9d43b85ac3ef2e3cfa8, type: 3}
+    icon: {fileID: 2800000, guid: 5d7a6158ace42674da873fe1dbcf8d0d, type: 3}
+  - id: SM_AUR_ArcheryRange_A
+    displayName: Archery range
+    category: building
+    prefab: {fileID: 3040939425026169996, guid: bae5a9143b72ae74ea837e46f45b46fb, type: 3}
+    icon: {fileID: 2800000, guid: afd54ab47b7ce7e4492c0b788d4721c1, type: 3}
+  - id: SM_Scaffold_4m
+    displayName: Scaffolding module, 4 m
+    category: prop
+    prefab: {fileID: 3057056086933943938, guid: 6381d14e871bdb043bd4137e0049b1b2, type: 3}
+    icon: {fileID: 0}
+  - id: SM_Barrel_A
+    displayName: Barrel
+    category: prop
+    prefab: {fileID: 2707300633213433086, guid: b2951637e149c0041bc42fbfb8c5b6c5, type: 3}
+    icon: {fileID: 0}
+  - id: SM_Crate_A
+    displayName: Crate
+    category: prop
+    prefab: {fileID: 8402129380261885418, guid: 9d20920ebf97c964ba1e92033acefb9d, type: 3}
+    icon: {fileID: 0}
+  - id: SM_Fence_3m
+    displayName: Split-rail fence, 3 m
+    category: prop
+    prefab: {fileID: 8257750463856141224, guid: c030a6d2cc724cd4e9972cf327ffab86, type: 3}
+    icon: {fileID: 0}
+  - id: SM_FieldWall_3m
+    displayName: Dry-stone field wall, 3 m
+    category: prop
+    prefab: {fileID: 9214760372815812432, guid: d954f1b84c6315f4485e091a7efaa6dd, type: 3}
+    icon: {fileID: 0}
+  - id: SM_Haystack_A
+    displayName: Haystack
+    category: prop
+    prefab: {fileID: 3618956637720514971, guid: f57d23729b6e5cf49a8fc4dee5b84fe6, type: 3}
+    icon: {fileID: 0}
+  - id: SM_Cart_A
+    displayName: Two-wheeled farm cart
+    category: prop
+    prefab: {fileID: 8459564411665119216, guid: dce01df82bf2d9e4ea952196305e2d44, type: 3}
+    icon: {fileID: 0}
+  - id: SM_Well_A
+    displayName: Village well
+    category: prop
+    prefab: {fileID: 8554971101188009199, guid: 53b6190abf0eabc459da57b91c9630ff, type: 3}
+    icon: {fileID: 0}
+  - id: SM_MarketStall_A
+    displayName: Market stall
+    category: prop
+    prefab: {fileID: 3379054729451358365, guid: ece053c60909c2146a6fa060d5ddcd3e, type: 3}
+    icon: {fileID: 0}
+  - id: SM_WheatField_6m
+    displayName: Wheat plot, 6 x 6 m
+    category: prop
+    prefab: {fileID: 7079429503301401217, guid: 6a6f1e4ad20733a47b1db64cd109a287, type: 3}
+    icon: {fileID: 0}
+  - id: SM_Furrows_6m
+    displayName: Ploughed plot with cabbages, 6 x 6 m
+    category: prop
+    prefab: {fileID: 8289693973471056060, guid: 3f437af4b4a6ca14f8746b2551630190, type: 3}
+    icon: {fileID: 0}
+  - id: SM_Bridge_Stone_A
+    displayName: Stone bridge, two arches
+    category: prop
+    prefab: {fileID: 8397590714494494236, guid: 052e69c1118c61447b7e46e847b15784, type: 3}
+    icon: {fileID: 0}
+  - id: SM_RES_Wood
+    displayName: Wood
+    category: resource
+    prefab: {fileID: 6221166382359437330, guid: a1d2951b1302af74994421bc9a736075, type: 3}
+    icon: {fileID: 2800000, guid: 71e7d95f4ce6efe458d9eb55d4cf09b2, type: 3}
+  - id: SM_RES_Stone
+    displayName: Stone
+    category: resource
+    prefab: {fileID: 1953347655806117693, guid: c44958e366d4a194f990997f03d4e38f, type: 3}
+    icon: {fileID: 2800000, guid: fc68b2475d114d641b68f7e98a62bda5, type: 3}
+  - id: SM_RES_IronOre
+    displayName: Iron ore
+    category: resource
+    prefab: {fileID: 3490848394787667362, guid: 7554e4b04a0144c44ba94635c6a7ec3f, type: 3}
+    icon: {fileID: 2800000, guid: 116f0c5cbe7db0841af4654e941580c3, type: 3}
+  - id: SM_RES_IronIngot
+    displayName: Iron ingots
+    category: resource
+    prefab: {fileID: 5328476652222615384, guid: cf3c38445c7090942905e01136d5bdf5, type: 3}
+    icon: {fileID: 2800000, guid: bcc590ba7634b1846be066c4f262f8cc, type: 3}
+  - id: SM_RES_Tools
+    displayName: Tools
+    category: resource
+    prefab: {fileID: 2963600957062732478, guid: 381596a982eeb0d4097409431f86d31b, type: 3}
+    icon: {fileID: 2800000, guid: b005c15fdbe773540bf37790de11145b, type: 3}
+  - id: SM_RES_Wheat
+    displayName: Wheat
+    category: resource
+    prefab: {fileID: 7018227229835508391, guid: 207e173bbed43cd4a9a8ae3fc32c1c8c, type: 3}
+    icon: {fileID: 2800000, guid: 75a4246c456ab4448854df59b8b878b4, type: 3}
+  - id: SM_RES_Flour
+    displayName: Flour
+    category: resource
+    prefab: {fileID: 1246226744475678989, guid: 7f9e5c0d9d68e6043b9dfdbc2a8ede67, type: 3}
+    icon: {fileID: 2800000, guid: fda571ed103be574890e0f4cf47addd1, type: 3}
+  - id: SM_RES_Bread
+    displayName: Bread
+    category: resource
+    prefab: {fileID: 8967560768707858093, guid: c1629f01e6e47084590ceedc9a95bb73, type: 3}
+    icon: {fileID: 2800000, guid: 22304a0c5ffd84c4a95d203c5ef79043, type: 3}
+  - id: SM_RES_Cloth
+    displayName: Cloth
+    category: resource
+    prefab: {fileID: 9054636666683363931, guid: 480762279a65f3e4e8f00f1f83eada5e, type: 3}
+    icon: {fileID: 2800000, guid: 0dd369e8a10020541b1926a5e55f8308, type: 3}
+  - id: SM_RES_Gold
+    displayName: Gold
+    category: resource
+    prefab: {fileID: 4385684652706250416, guid: cca8c569344481a41914f68c9c893b0b, type: 3}
+    icon: {fileID: 2800000, guid: 202175c6a525a9343925db17ccc83dfd, type: 3}
+  - id: SM_RES_AetherCrystal
+    displayName: Aether crystals
+    category: resource
+    prefab: {fileID: 7852601532557971059, guid: 4b9047a770825014698c1014ed895814, type: 3}
+    icon: {fileID: 2800000, guid: 71c2cd5295933224c8821164ca61b9ed, type: 3}
+  - id: SM_CHR_Peasant_M_A
+    displayName: Peasant
+    category: character
+    prefab: {fileID: 4677309701731022218, guid: 54548e22997a2f04a91c16a17bc14784, type: 3}
+    icon: {fileID: 2800000, guid: f3a6509c1d230824691e1a6cb70f4357, type: 3}
+  - id: SM_CHR_Peasant_F_A
+    displayName: Peasant woman
+    category: character
+    prefab: {fileID: 6064706668828757404, guid: 72e15c2c064da244b834351e19219f58, type: 3}
+    icon: {fileID: 2800000, guid: 5830e31b4ef79354b9f2c752e8b60a82, type: 3}
+  - id: SM_CHR_Farmer_A
+    displayName: Farmer
+    category: character
+    prefab: {fileID: 8698097458471712828, guid: 97f7b00765538c64680c881dff6804b6, type: 3}
+    icon: {fileID: 2800000, guid: 365baec0a2ff89e47ae87e02ef2b8f8c, type: 3}
+  - id: SM_CHR_Smith_A
+    displayName: Craftsman
+    category: character
+    prefab: {fileID: 5508239911783611639, guid: b5de0b472fc52834faf9249cd3c4eb89, type: 3}
+    icon: {fileID: 2800000, guid: 79cf2937ac22fa7408801f010771d1e3, type: 3}
+  - id: SM_CHR_Woodcutter_A
+    displayName: Woodcutter
+    category: character
+    prefab: {fileID: 7718280447922003463, guid: ef713a93e66a55341a222fc705b6c9d4, type: 3}
+    icon: {fileID: 2800000, guid: 8ab0c0f2d00a8f744a89dc1344b6f4a6, type: 3}
+  - id: SM_CHR_Miner_A
+    displayName: Miner
+    category: character
+    prefab: {fileID: 2508821038211933642, guid: 3ec9118a80075694fb49924dfd2ff94a, type: 3}
+    icon: {fileID: 2800000, guid: a5b03c6ba14877d4787f313bdb3ead75, type: 3}
+  - id: SM_CHR_Carrier_A
+    displayName: Carrier
+    category: character
+    prefab: {fileID: 8645579759977159729, guid: e652a6df4f1f6e741af776050d7b433f, type: 3}
+    icon: {fileID: 2800000, guid: 901281cf44357214b9bda8d05306e5d8, type: 3}
+  - id: SM_CHR_Noble_A
+    displayName: Noble
+    category: character
+    prefab: {fileID: 7007637502724335379, guid: c04017422bfa5284d826427ae9e451ea, type: 3}
+    icon: {fileID: 2800000, guid: 196fad6476d4d71469766ec8fda5637e, type: 3}
+  - id: SM_AUR_Unit_Infantry
+    displayName: Aurenhold infantry
+    category: character
+    prefab: {fileID: 5574406505189159289, guid: 67f645671a0a58941a61a9ac52009a89, type: 3}
+    icon: {fileID: 2800000, guid: 5a7d5196e5b617a45a84bf452ff827f7, type: 3}
+  - id: SM_AUR_Unit_Heavy
+    displayName: Aurenhold heavy infantry
+    category: character
+    prefab: {fileID: 1090867140752922039, guid: fab9c9016f635ec4fa5d7f4356383c5f, type: 3}
+    icon: {fileID: 2800000, guid: 13af177068fe25547a9f2e51c17a358d, type: 3}
+  - id: SM_AUR_Unit_Spearman
+    displayName: Aurenhold spearman
+    category: character
+    prefab: {fileID: 2516041553161382620, guid: 5833b4e23d1a08c41b04bbe77e0a9237, type: 3}
+    icon: {fileID: 2800000, guid: 9f5bc5acb33b45d4f84a0e8b6f5b8d74, type: 3}
+  - id: SM_AUR_Unit_Archer
+    displayName: Aurenhold archer
+    category: character
+    prefab: {fileID: 730016457517261265, guid: 130e328981381ec4f8cc7836a9e076bb, type: 3}
+    icon: {fileID: 2800000, guid: 0278c1d5ef4515543968a1599c6fc492, type: 3}
+  - id: SM_AUR_Unit_Cavalry
+    displayName: Aurenhold horseman
+    category: character
+    prefab: {fileID: 788064351580689600, guid: f9bedc7d6a163aa41809ba0994efd733, type: 3}
+    icon: {fileID: 2800000, guid: 97ad57471d47397449d34af95eec73af, type: 3}
+  - id: SM_VAR_Unit_Infantry
+    displayName: Varkhen infantry
+    category: character
+    prefab: {fileID: 6892393203096549838, guid: 98dbd3cc416521842a32eea7f8f155c6, type: 3}
+    icon: {fileID: 2800000, guid: deff2a2910ee8a5489b5f70e6e64feef, type: 3}
+  - id: SM_VAR_Unit_Heavy
+    displayName: Varkhen heavy infantry
+    category: character
+    prefab: {fileID: 1460422250416143733, guid: e88e581ef0270594ab992d2674ab5bda, type: 3}
+    icon: {fileID: 2800000, guid: facdf4308f97e354db2cf867be5f6fab, type: 3}
+  - id: SM_VAR_Unit_Spearman
+    displayName: Varkhen spearman
+    category: character
+    prefab: {fileID: 1089436018130851872, guid: d0fafa66dee9d6641a5380978de9b0b5, type: 3}
+    icon: {fileID: 2800000, guid: 5a26afde4ada91f44be0eb88f865cc20, type: 3}
+  - id: SM_VAR_Unit_Archer
+    displayName: Varkhen archer
+    category: character
+    prefab: {fileID: 7249000884034272173, guid: 0cbf1083c7b974d40ab8fd1f35da2fc3, type: 3}
+    icon: {fileID: 2800000, guid: c7790714cc34d9f499a8da707a7437d1, type: 3}
+  - id: SM_VAR_Unit_Cavalry
+    displayName: Varkhen horseman
+    category: character
+    prefab: {fileID: 9199804997654292214, guid: 2f741ee33d255fd4f81c89810a8375c0, type: 3}
+    icon: {fileID: 2800000, guid: 06ff0ae77274c2c4cab4c10a4bd86e79, type: 3}
+  - id: SM_THA_Unit_Infantry
+    displayName: Thalmor infantry
+    category: character
+    prefab: {fileID: 8165179061660808410, guid: d58db47b7573699478107bc09d22a40b, type: 3}
+    icon: {fileID: 2800000, guid: 60da797598232744b8ee934f3b594836, type: 3}
+  - id: SM_THA_Unit_Heavy
+    displayName: Thalmor heavy infantry
+    category: character
+    prefab: {fileID: 7007185154483218824, guid: 36cb4a5405a5210438396de8238ac536, type: 3}
+    icon: {fileID: 2800000, guid: d9f09f67b2b07a643ae3c13f18f06e67, type: 3}
+  - id: SM_THA_Unit_Spearman
+    displayName: Thalmor spearman
+    category: character
+    prefab: {fileID: 330454240493582941, guid: b3df003dc86526245a7fd74b7f8fc077, type: 3}
+    icon: {fileID: 2800000, guid: acddf568f8a90224f85bc69f9ba6ee45, type: 3}
+  - id: SM_THA_Unit_Archer
+    displayName: Thalmor archer
+    category: character
+    prefab: {fileID: 1278163406450246997, guid: b7d7b397ea38d99478262b077151ffc3, type: 3}
+    icon: {fileID: 2800000, guid: 04275896f7234724499f55423784d0df, type: 3}
+  - id: SM_THA_Unit_Cavalry
+    displayName: Thalmor horseman
+    category: character
+    prefab: {fileID: 1482395456383166942, guid: 477dd180de39cff46921d4be9c1944df, type: 3}
+    icon: {fileID: 2800000, guid: 8ad9742522e759b48a44094ab0c82836, type: 3}
+  - id: SM_ELD_Unit_Infantry
+    displayName: Eldraeth infantry
+    category: character
+    prefab: {fileID: 6813022497908027286, guid: 8f71b45002c7cd34e8ed192c0fc90211, type: 3}
+    icon: {fileID: 2800000, guid: f2b8e613d176d374283f868af2486b97, type: 3}
+  - id: SM_ELD_Unit_Heavy
+    displayName: Eldraeth heavy infantry
+    category: character
+    prefab: {fileID: 6589036574364889598, guid: 5da3b0d9d9ae0e44e9205bcc178ad607, type: 3}
+    icon: {fileID: 2800000, guid: 781cd74fbe9153941bf85146d85ec1d6, type: 3}
+  - id: SM_ELD_Unit_Spearman
+    displayName: Eldraeth spearman
+    category: character
+    prefab: {fileID: 344323218065976470, guid: b657781c52f60434786fe9e5848d0870, type: 3}
+    icon: {fileID: 2800000, guid: 564713519f9695e409a9662f06d713cc, type: 3}
+  - id: SM_ELD_Unit_Archer
+    displayName: Eldraeth archer
+    category: character
+    prefab: {fileID: 8070917801318702093, guid: 180a6cdd9ea0a914999dae389e6835f5, type: 3}
+    icon: {fileID: 2800000, guid: f277eb5c64160af4094ff44fd0de2b01, type: 3}
+  - id: SM_ELD_Unit_Cavalry
+    displayName: Eldraeth horseman
+    category: character
+    prefab: {fileID: 6137093637091981913, guid: f9d4e32aa4dce6045b4ba58bba6c3cbb, type: 3}
+    icon: {fileID: 2800000, guid: d37dd72783863bf479ac576199d1f6c9, type: 3}
+  - id: SM_DRA_Unit_Infantry
+    displayName: Drakhmar infantry
+    category: character
+    prefab: {fileID: 4474462143719002194, guid: 66b461d323242824696e5c51bb836dfa, type: 3}
+    icon: {fileID: 2800000, guid: c0376b62ea9926441899368f92dec449, type: 3}
+  - id: SM_DRA_Unit_Heavy
+    displayName: Drakhmar heavy infantry
+    category: character
+    prefab: {fileID: 8909562016055164158, guid: a7b4d6c20c7969a4b9b2b0314e3dd7ee, type: 3}
+    icon: {fileID: 2800000, guid: 009edd8bfe1043545ad6a327f4d8d495, type: 3}
+  - id: SM_DRA_Unit_Spearman
+    displayName: Drakhmar spearman
+    category: character
+    prefab: {fileID: 6671116018486717316, guid: b6b41e3a5df43dd4289276ef841637a4, type: 3}
+    icon: {fileID: 2800000, guid: 701d804714a7da545adbcaba2fb2296d, type: 3}
+  - id: SM_DRA_Unit_Archer
+    displayName: Drakhmar archer
+    category: character
+    prefab: {fileID: 701516687620023305, guid: b40c99cbd8147bb4c8a1e47b36d3b136, type: 3}
+    icon: {fileID: 2800000, guid: 43aa7c7e28c44c34ca28bd3a1bd968fb, type: 3}
+  - id: SM_DRA_Unit_Cavalry
+    displayName: Drakhmar horseman
+    category: character
+    prefab: {fileID: 5904721142782819000, guid: 06178106fdcb6d346995610415b49876, type: 3}
+    icon: {fileID: 2800000, guid: dba44ebd0516672408db025ec532834b, type: 3}
+  - id: SM_AUR_Siege_Ram
+    displayName: Covered battering ram
+    category: siege
+    prefab: {fileID: 2291611675473310736, guid: dbabc5ff479776141b3a278adbfcfb15, type: 3}
+    icon: {fileID: 2800000, guid: d2352395c6b84c5468e25f1813231ad3, type: 3}
+  - id: SM_AUR_Siege_Catapult
+    displayName: Mangonel
+    category: siege
+    prefab: {fileID: 3949287369498788021, guid: 11f92877a4ccf6d4c9a895be9483c0fc, type: 3}
+    icon: {fileID: 2800000, guid: b4c2afdee18eab44a9cc2cb0dee0da40, type: 3}
+  - id: SM_Tree_Oak_A
+    displayName: Oak, broad crown
+    category: vegetation
+    prefab: {fileID: 4356195818101685513, guid: 3a5724cca84411f4a86cd26ec200753b, type: 3}
+    icon: {fileID: 0}
+  - id: SM_Tree_Oak_B
+    displayName: Oak, tall
+    category: vegetation
+    prefab: {fileID: 2490504049096239900, guid: 4abc5ba2b84dd0a42bb2da8d658ecf0b, type: 3}
+    icon: {fileID: 0}
+  - id: SM_Tree_Linden_A
+    displayName: Linden, light green
+    category: vegetation
+    prefab: {fileID: 5334399733061931054, guid: 8249ca50bfa9aaf4ba4b03562f7d3ce7, type: 3}
+    icon: {fileID: 0}
+  - id: SM_Tree_Pine_A
+    displayName: Spruce, tall
+    category: vegetation
+    prefab: {fileID: 710893665058211174, guid: de4dfb3765b759b4c946751a283bfc5d, type: 3}
+    icon: {fileID: 0}
+  - id: SM_Tree_Pine_B
+    displayName: Spruce, young
+    category: vegetation
+    prefab: {fileID: 2334794320558977563, guid: f2f30f15f4e29974591cf62ee10eaca7, type: 3}
+    icon: {fileID: 0}
+  - id: SM_Bush_A
+    displayName: Hedge bush
+    category: vegetation
+    prefab: {fileID: 8785890496500751137, guid: e6bc4b544ca275b47b73ff0ac4205d6b, type: 3}
+    icon: {fileID: 0}
+  - id: SM_Grass_A
+    displayName: Grass tuft patch
+    category: vegetation
+    prefab: {fileID: 8764543427404462653, guid: ec6291fe4433a3246a56c789449897a6, type: 3}
+    icon: {fileID: 0}
+  - id: SM_Rock_A
+    displayName: Boulder
+    category: environment
+    prefab: {fileID: 96158608979841804, guid: e232cd25c9440b14cb75dd8afa723c1f, type: 3}
+    icon: {fileID: 0}
+  - id: SM_Rock_B
+    displayName: Low slab
+    category: environment
+    prefab: {fileID: 7197465690534203088, guid: aa99023bf5155e947b27af0b4b904043, type: 3}
+    icon: {fileID: 0}
+  - id: SM_Rock_Cliff_A
+    displayName: Cliff block
+    category: environment
+    prefab: {fileID: 5615319308236006373, guid: 440b00701098a73478043d46d7d41e0f, type: 3}
+    icon: {fileID: 0}
+  - id: SM_ENV_Terrain_Milestone
+    displayName: Milestone terrain, 220 x 220 m
+    category: terrain
+    prefab: {fileID: 8611700094227090616, guid: 17fbb96b57a081e498a26a9fa7c6443c, type: 3}
+    icon: {fileID: 0}
+  - id: SM_ENV_Surroundings_Milestone
+    displayName: Meadows and hills around the map
+    category: terrain
+    prefab: {fileID: 7967727910735202615, guid: 4fa29fd2b04ed064e8dc8732db72b729, type: 3}
+    icon: {fileID: 0}
+  - id: SM_ENV_River_Milestone
+    displayName: River surface
+    category: terrain
+    prefab: {fileID: 6126607331159564702, guid: bd9903507a61c1d499eef0af0ba72f5a, type: 3}
+    icon: {fileID: 0}
+  heights: {fileID: 4900000, guid: 17fb032c5bb41bf4689d487629614e42, type: 3}
+  water: {fileID: 2100000, guid: 01fda09a6ee2ae840b95d3adaa516fac, type: 2}
+  ghost: {fileID: 2100000, guid: 1b86b778adcf4974381220a72c645a28, type: 2}
+  landmarks:
+  - x: 17.5
+    z: -21
+    sizeX: 6.9
+    sizeZ: 6.9
+    yaw: 42.628063
+  - x: 13.581
+    z: -20.835
+    sizeX: 4
+    sizeZ: 2.67
+    yaw: 0
+  - x: 9.581
+    z: -20.835
+    sizeX: 4
+    sizeZ: 2.67
+    yaw: 0
+  - x: 5.581
+    z: -20.835
+    sizeX: 4
+    sizeZ: 2.67
+    yaw: 0
+  - x: 0
+    z: -20.755001
+    sizeX: 14.3
+    sizeZ: 8.51
+    yaw: 0
+  - x: -5.581
+    z: -20.835
+    sizeX: 4
+    sizeZ: 2.67
+    yaw: 0
+  - x: -9.581
+    z: -20.835
+    sizeX: 4
+    sizeZ: 2.67
+    yaw: 0
+  - x: -13.581
+    z: -20.835
+    sizeX: 4
+    sizeZ: 2.67
+    yaw: 0
+  - x: -17.5
+    z: -21
+    sizeX: 6.9
+    sizeZ: 6.9
+    yaw: 317.37195
+  - x: -18.871346
+    z: -24.793327
+    sizeX: 4
+    sizeZ: 2.67
+    yaw: 287.52084
+  - x: -20.075344
+    z: -28.607327
+    sizeX: 4
+    sizeZ: 2.67
+    yaw: 287.52084
+  - x: -21.280344
+    z: -32.422325
+    sizeX: 4
+    sizeZ: 2.67
+    yaw: 287.52084
+  - x: -22.484344
+    z: -36.236324
+    sizeX: 4
+    sizeZ: 2.67
+    yaw: 287.52084
+  - x: -23.5
+    z: -40
+    sizeX: 6.5
+    sizeZ: 6.5
+    yaw: 269.9883
+  - x: -22.254814
+    z: -43.858074
+    sizeX: 4
+    sizeZ: 2.67
+    yaw: 249.76291
+  - x: -20.871813
+    z: -47.612076
+    sizeX: 4
+    sizeZ: 2.67
+    yaw: 249.76291
+  - x: -19.488813
+    z: -51.365074
+    sizeX: 4
+    sizeZ: 2.67
+    yaw: 249.76291
+  - x: -18.105814
+    z: -55.118076
+    sizeX: 4
+    sizeZ: 2.67
+    yaw: 249.76291
+  - x: -16.5
+    z: -59
+    sizeX: 6.9
+    sizeZ: 6.9
+    yaw: 220.94315
+  - x: -12.000068
+    z: -59.165
+    sizeX: 4
+    sizeZ: 2.67
+    yaw: 180.02335
+  - x: -8.000068
+    z: -59.165
+    sizeX: 4
+    sizeZ: 2.67
+    yaw: 180.02335
+  - x: -4.000067
+    z: -59.165
+    sizeX: 4
+    sizeZ: 2.67
+    yaw: 180.02335
+  - x: -0.000067244924
+    z: -59.165
+    sizeX: 4
+    sizeZ: 2.67
+    yaw: 180.02335
+  - x: 3.9999328
+    z: -59.165
+    sizeX: 4
+    sizeZ: 2.67
+    yaw: 180.02335
+  - x: 7.999933
+    z: -59.165
+    sizeX: 4
+    sizeZ: 2.67
+    yaw: 180.02335
+  - x: 11.999932
+    z: -59.165
+    sizeX: 4
+    sizeZ: 2.67
+    yaw: 180.02335
+  - x: 16.5
+    z: -59
+    sizeX: 6.9
+    sizeZ: 6.9
+    yaw: 139.05685
+  - x: 18.105814
+    z: -55.118076
+    sizeX: 4
+    sizeZ: 2.67
+    yaw: 110.23708
+  - x: 19.488813
+    z: -51.365074
+    sizeX: 4
+    sizeZ: 2.67
+    yaw: 110.23708
+  - x: 20.871813
+    z: -47.612076
+    sizeX: 4
+    sizeZ: 2.67
+    yaw: 110.23708
+  - x: 22.254814
+    z: -43.858074
+    sizeX: 4
+    sizeZ: 2.67
+    yaw: 110.23708
+  - x: 23.5
+    z: -40
+    sizeX: 6.5
+    sizeZ: 6.5
+    yaw: 90.01168
+  - x: 22.484344
+    z: -36.236324
+    sizeX: 4
+    sizeZ: 2.67
+    yaw: 72.479164
+  - x: 21.280344
+    z: -32.422325
+    sizeX: 4
+    sizeZ: 2.67
+    yaw: 72.479164
+  - x: 20.075344
+    z: -28.607327
+    sizeX: 4
+    sizeZ: 2.67
+    yaw: 72.479164
+  - x: 18.871346
+    z: -24.793327
+    sizeX: 4
+    sizeZ: 2.67
+    yaw: 72.479164
+  - x: -1.5
+    z: -46.7
+    sizeX: 18.3
+    sizeZ: 16.9
+    yaw: 0
+  - x: 14.190001
+    z: -36.800003
+    sizeX: 14.6
+    sizeZ: 9.639999
+    yaw: 269.9883
+  - x: 13.456143
+    z: 33.07417
+    sizeX: 12.7
+    sizeZ: 9.077667
+    yaw: 329.40405
+  - x: -15.5001335
+    z: 59.000267
+    sizeX: 11.26
+    sizeZ: 9.367296
+    yaw: 153.4381
+  - x: 17.09167
+    z: 61.18336
+    sizeX: 8.42
+    sizeZ: 15.190001
+    yaw: 206.5619
+  - x: -0.5
+    z: 45.5
+    sizeX: 3.3713715
+    sizeZ: 2.4713714
+    yaw: 342.81128
+  - x: 7.4228826
+    z: 46.367916
+    sizeX: 3.5
+    sizeZ: 2.3600001
+    yaw: 259.7324
+  - x: 6.6657734
+    z: 51.08007
+    sizeX: 3.5
+    sizeZ: 2.3600001
+    yaw: 228.21971
+  - x: -6.4647694
+    z: 39.718796
+    sizeX: 3.5
+    sizeZ: 2.3600001
+    yaw: 48.701412
+  - x: -7.6200767
+    z: 44.59474
+    sizeX: 3.5
+    sizeZ: 2.3600001
+    yaw: 91.67325
+  - x: 3.021529
+    z: 38.22563
+    sizeX: 1.96
+    sizeZ: 4.273159
+    yaw: 216.76054
+  - x: 9
+    z: 50.5
+    sizeX: 0.676015
+    sizeZ: 0.6934
+    yaw: 209.77046
+  - x: 9.6
+    z: 49.8
+    sizeX: 0.676015
+    sizeZ: 0.6934
+    yaw: 174.59085
+  - x: -8.8
+    z: 41.6
+    sizeX: 0.676015
+    sizeZ: 0.6934
+    yaw: 225.41222
+  - x: 9.8
+    z: 48.7
+    sizeX: 0.81
+    sizeZ: 0.81
+    yaw: 308.09003
+  - x: -9.2
+    z: 40.8
+    sizeX: 0.81
+    sizeZ: 0.81
+    yaw: 303.44907
+  bridges:
+  - x: -3
+    z: 84
+    sizeX: 13
+    sizeZ: 3.6
+    yaw: 269.9883
+  playerStart: {x: -4, y: 29}
+  villageCentre: {x: 0, y: 44}

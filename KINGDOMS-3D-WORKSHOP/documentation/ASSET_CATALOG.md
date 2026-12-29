@@ -47,7 +47,7 @@ Files: `exports/glb/<id>.glb`, shared textures in `exports/textures`.
 | `SM_RES_Wood` | Wood | resource | 0.8 x 0.5 x 0.9 | 200 / 200 / 200 | 2 | pass |
 | `SM_RES_Stone` | Stone | resource | 0.9 x 0.6 x 0.4 | 132 / 36 / 36 | 1 | pass |
 | `SM_RES_IronOre` | Iron ore | resource | 0.8 x 0.5 x 0.6 | 176 / 48 / 48 | 1 | pass |
-| `SM_RES_IronIngot` | Iron ingots | resource | 0.6 x 0.3 x 0.7 | 36 / 36 / 36 | 1 | FAIL |
+| `SM_RES_IronIngot` | Iron ingots | resource | 0.6 x 0.3 x 0.7 | 30 / 30 / 30 | 1 | pass |
 | `SM_RES_Tools` | Tools | resource | 0.7 x 0.6 x 0.6 | 176 / 48 / 48 | 3 | pass |
 | `SM_RES_Wheat` | Wheat | resource | 0.6 x 0.9 x 0.7 | 196 / 196 / 196 | 2 | pass |
 | `SM_RES_Flour` | Flour | resource | 0.6 x 0.7 x 0.6 | 308 / 308 / 308 | 2 | pass |

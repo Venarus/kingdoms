@@ -1,0 +1,234 @@
+using System.Collections;
+using System.IO;
+using System.Linq;
+using Kingdoms.Core;
+using Kingdoms.Game;
+using Kingdoms.Military;
+using Kingdoms.Multiplayer;
+using Kingdoms.UI;
+using Kingdoms.World;
+using NUnit.Framework;
+using UnityEngine;
+using UnityEngine.SceneManagement;
+using UnityEngine.TestTools;
+
+namespace Kingdoms.Tests.PlayMode
+{
+    /// <summary>Plays the real scene: start, building, army, panels, saving, time.</summary>
+    public sealed class GameTests
+    {
+        private static string Pictures => Path.Combine(Application.dataPath, "..", "..", "docs", "screenshots");
+
+        private static GameSession Session => GameSession.Instance;
+
+        [UnitySetUp]
+        public IEnumerator Open()
+        {
+            yield return SceneManager.LoadSceneAsync("Aurenhold");
+            yield return null;
+            yield return null;
+        }
+
+        /// <summary>Unlike WaitForEndOfFrame this also works without a window.</summary>
+        private static IEnumerator Picture(string name, int width = 1600, int height = 900)
+        {
+            Directory.CreateDirectory(Pictures);
+            for (int i = 0; i < 3; i += 1) yield return null;
+            Camera view = Camera.main;
+            var target = new RenderTexture(width, height, 24, RenderTextureFormat.ARGB32) { antiAliasing = 1 };
+            RenderTexture before = view.targetTexture;
+            view.targetTexture = target;
+            view.Render();
+            view.targetTexture = before;
+            RenderTexture.active = target;
+            var image = new Texture2D(width, height, TextureFormat.RGB24, false);
+            image.ReadPixels(new Rect(0, 0, width, height), 0, 0);
+            image.Apply();
+            RenderTexture.active = null;
+            File.WriteAllBytes(Path.Combine(Pictures, name + ".png"), image.EncodeToPNG());
+            Object.Destroy(image);
+            Object.Destroy(target);
+        }
+
+        private static StrategyCamera View => Camera.main.GetComponent<StrategyCamera>();
+
+        private static void Look(float x, float z, float yaw, float distance)
+        {
+            View.Rig.JumpTo(x, z, yaw, distance);
+        }
+
+        private static IEnumerator Hours(int hours)
+        {
+            Session.World.RunHours(hours);
+            yield return null;
+            yield return null;
+        }
+
+        private static void Give(ResourceType type, int amount)
+        {
+            Building store = Session.Kingdom.Buildings.Find(b => b.IsWarehouse);
+            Session.Kingdom.Produced[(int)type] += store.Store.Add(type, amount);
+        }
+
+        /// <summary>Closest free site to a point, found with the rules of the game.</summary>
+        private static bool Build(string id, float aroundX, float aroundZ)
+        {
+            for (int radius = 0; radius < 70; radius += 3)
+            {
+                for (int step = 0; step < 24; step += 1)
+                {
+                    float angle = step * Mathf.PI / 12;
+                    var command = new Command { Type = CommandType.Place, Text = id, X = Mathf.Round(aroundX + Mathf.Sin(angle) * radius), Z = Mathf.Round(aroundZ + Mathf.Cos(angle) * radius) };
+                    if (Session.Issue(command)) return true;
+                }
+            }
+            return false;
+        }
+
+        [UnityTest]
+        public IEnumerator SceneStartsWithAKingdom()
+        {
+            Assert.AreEqual(3, Session.Kingdom.Buildings.Count);
+            Assert.AreEqual(8, Session.Kingdom.Citizens.Count);
+            Assert.AreEqual(5, Session.World.State.Realms.Count);
+            Assert.AreEqual(3, Object.FindFirstObjectByType<BuildingViews>().Count);
+            foreach (Building building in Session.Kingdom.Buildings) Assert.IsFalse(Session.Terrain.IsWater(building.X, building.Z));
+            int plants = Object.FindObjectsByType<ScatterField>(FindObjectsSortMode.None).Sum(f => f.InstanceCount);
+            Assert.Greater(plants, 2000);
+            Look(0, 0, 202, 200);
+            yield return Picture("unity_overview");
+            Look(0, -34, 210, 105);
+            yield return Picture("unity_castle");
+        }
+
+        [UnityTest]
+        public IEnumerator BuildingsRiseAndCitizensWork()
+        {
+            Building store = Session.Kingdom.Buildings.Find(b => b.IsWarehouse);
+            Give(ResourceType.Wood, 150);
+            Give(ResourceType.Stone, 150);
+            foreach (string id in new[] { "woodcutter", "wheat_farm", "mill", "bakery", "cottage", "cottage" }) Assert.IsTrue(Build(id, (float)store.X, (float)store.Z), id);
+            yield return Hours(9);
+            Session.SetSpeed(1);
+            Look((float)store.X, (float)store.Z, 205, 80);
+            for (int i = 0; i < 90; i += 1) yield return null;
+            Assert.IsTrue(Session.Kingdom.Buildings.Exists(b => b.Phase == BuildingPhase.UnderConstruction && b.BuildProgress > 0));
+            yield return Picture("unity_construction");
+            yield return Hours(24 * 6 + 3);
+            Assert.IsTrue(Session.Kingdom.Buildings.TrueForAll(b => b.Phase == BuildingPhase.Active));
+            for (int i = 0; i < 240; i += 1) yield return null;
+            var citizens = Object.FindFirstObjectByType<CitizenViews>();
+            Assert.AreEqual(Session.Kingdom.Citizens.Count, citizens.Visible);
+            yield return Picture("unity_village");
+            Look((float)store.X, (float)store.Z, 215, 34);
+            yield return Picture("unity_people");
+            Assert.AreEqual(9, Object.FindFirstObjectByType<BuildingViews>().Count);
+        }
+
+        [UnityTest]
+        public IEnumerator CompaniesMarchAndFight()
+        {
+            KingdomState kingdom = Session.Kingdom;
+            Give(ResourceType.Tools, 90);
+            Give(ResourceType.Stone, 40);
+            kingdom.Gold = 900;
+            Building store = kingdom.Buildings.Find(b => b.IsWarehouse);
+            Assert.IsTrue(Build("barracks", (float)store.X, (float)store.Z));
+            Building barracks = kingdom.Buildings.Find(b => b.Definition.Id == "barracks");
+            barracks.Phase = BuildingPhase.Active;
+            for (int i = 0; i < 60; i += 1) kingdom.Citizens.Add(new Citizen(kingdom.TakeId()));
+            foreach (string unit in new[] { "infantry", "spearmen", "archers", "cavalry" }) Assert.IsTrue(Session.Issue(new Command { Type = CommandType.Recruit, Text = unit }), unit);
+            Company[] own = Session.World.CompaniesIn(Session.Region).ToArray();
+            Assert.AreEqual(4, own.Length);
+
+            Game.Selection.Instance.Companies.Replace(own.Select(c => c.Id));
+            Point goal = own[0].Position;
+            Game.Selection.Instance.Command(CommandType.Move, 0, goal.X + 25, goal.Z + 18);
+            Point before = own[0].Position;
+            Session.SetSpeed(3);
+            for (int i = 0; i < 240; i += 1) yield return null;
+            Assert.IsTrue(own[0].Position.DistanceTo(before) > 3);
+            Assert.AreEqual(8 + 8 + 8 + 6, Object.FindFirstObjectByType<CompanyViews>().SoldierCount);
+
+            Session.Issue(new Command { Type = CommandType.DeclareWar, A = 1 });
+            WorldState world = Session.World.State;
+            Point field = own[0].Position;
+            var enemies = new[] { "infantry", "heavy_infantry", "archers" };
+            for (int i = 0; i < enemies.Length; i += 1)
+            {
+                var enemy = new Company(world.NextCompanyId++, 1, AurenholdUnits.Get(enemies[i]), new Point(field.X + (i - 1) * 9, field.Z + 24));
+                world.Army.Add(new ArmyEntry { Company = enemy, Region = Session.Region });
+            }
+            // Loading is the regular way to bring a changed state onto the maps.
+            Session.Save("test-battle");
+            Session.Load("test-battle");
+            yield return null;
+            Session.SetSpeed(1);
+            Look((float)field.X, (float)field.Z + 10, 150, 42);
+            for (int i = 0; i < 420; i += 1) yield return null;
+            yield return Picture("unity_battle");
+            Session.SetSpeed(3);
+            for (int i = 0; i < 600; i += 1) yield return null;
+            int soldiers = Session.World.State.Army.Sum(e => e.Company.Soldiers);
+            Assert.Less(soldiers, 30 + 24);
+            File.Delete(Path.Combine(GameSession.SaveFolder, "test-battle.kingdom"));
+        }
+
+        [UnityTest]
+        public IEnumerator EveryPanelOpensAndTimeStopsInTheMenu()
+        {
+            var hud = Object.FindFirstObjectByType<Hud>();
+            foreach (string panel in new[] { "Build", "Kingdom", "Army", "Court", "Envoys", "Trade", "World" })
+            {
+                hud.Toggle(panel);
+                yield return null;
+                Assert.AreEqual(panel, hud.OpenPanel);
+                hud.Toggle(panel);
+                Assert.IsNull(hud.OpenPanel);
+            }
+            hud.ToggleMenu();
+            Assert.IsTrue(hud.MenuOpen);
+            Assert.AreEqual(0, Session.Speed);
+            long tick = Session.World.State.Tick;
+            for (int i = 0; i < 20; i += 1) yield return null;
+            Assert.AreEqual(tick, Session.World.State.Tick);
+            hud.ToggleMenu();
+            Assert.AreEqual(1, Session.Speed);
+        }
+
+        [UnityTest]
+        public IEnumerator SavedCampaignReturnsInTheSameState()
+        {
+            yield return Hours(30);
+            Session.SetSpeed(0);
+            Session.Save("test-save");
+            long tick = Session.World.State.Tick;
+            int gold = Session.Kingdom.Gold;
+            Session.StartNew(5);
+            Assert.AreNotEqual(tick, Session.World.State.Tick);
+            Session.Load("test-save");
+            Assert.AreEqual(tick, Session.World.State.Tick);
+            Assert.AreEqual(gold, Session.Kingdom.Gold);
+            yield return null;
+            yield return null;
+            Assert.AreEqual(Session.Kingdom.Buildings.Count, Object.FindFirstObjectByType<BuildingViews>().Count);
+            File.Delete(Path.Combine(GameSession.SaveFolder, "test-save.kingdom"));
+        }
+
+        [UnityTest]
+        public IEnumerator HostingOpensAMatchAndLeavingReturns()
+        {
+            Session.Host("Tester", 2, 0);
+            Assert.IsTrue(Session.InMatch);
+            for (int i = 0; i < 300 && Session.ConnectedPlayers == 0; i += 1) yield return null;
+            for (int i = 0; i < 60; i += 1) yield return null;
+            Assert.AreEqual(1, Session.ConnectedPlayers);
+            Assert.AreEqual(string.Empty, Session.MatchMessage);
+            Session.Issue(new Command { Type = CommandType.TaxRate, A = 3 });
+            for (int i = 0; i < 300 && Session.Kingdom.TaxRate != 3; i += 1) yield return null;
+            Assert.AreEqual(3, Session.Kingdom.TaxRate);
+            Session.StartNew(3);
+            Assert.IsFalse(Session.InMatch);
+        }
+    }
+}

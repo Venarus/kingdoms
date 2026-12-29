@@ -208,7 +208,7 @@ namespace Kingdoms.Editor
                 var lods = new List<Renderer>();
                 for (int lod = 0; lod < 3; lod += 1)
                 {
-                    MeshFilter source = roots.Where(r => LodOf(r) == lod).Select(r => r.GetComponentInChildren<MeshFilter>(true)).FirstOrDefault(f => f != null);
+                    MeshFilter source = roots.Where(r => LodOf(r, asset.id) == lod).Select(r => r.GetComponentInChildren<MeshFilter>(true)).FirstOrDefault(f => f != null);
                     if (source == null) throw new InvalidOperationException($"{asset.id}: LOD{lod} was not imported. Found: {string.Join(", ", roots.Select(r => r.name))}");
                     if (lod > 0 && asset.category == "terrain") break;
                     var part = new GameObject($"LOD{lod}");
@@ -304,8 +304,10 @@ namespace Kingdoms.Editor
             return roots;
         }
 
-        private static int LodOf(GameObject root)
+        // The importer names the default scene after the file; that is LOD0.
+        private static int LodOf(GameObject root, string id)
         {
+            if (root.name == id) return 0;
             Match match = Regex.Match(root.name, @"LOD(\d)$");
             if (match.Success) return int.Parse(match.Groups[1].Value);
             foreach (Transform child in root.transform)

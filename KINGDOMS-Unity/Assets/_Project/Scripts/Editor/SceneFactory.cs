@@ -44,18 +44,19 @@ namespace Kingdoms.Editor
         [MenuItem("KINGDOMS/2. Build scenes")]
         public static void BuildAll()
         {
-            var library = AssetDatabase.LoadAssetAtPath<GameLibrary>(AssetPipeline.LibraryPath);
             Directory.CreateDirectory(AssetPipeline.Root + "Scenes");
-            Build(library, GameScene, true);
-            Build(library, ShowcaseScene, false);
+            Build(GameScene, true);
+            Build(ShowcaseScene, false);
             EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(GameScene, true), new EditorBuildSettingsScene(ShowcaseScene, true) };
             EditorSceneManager.OpenScene(GameScene);
         }
 
-        private static void Build(GameLibrary library, string path, bool playable)
+        private static void Build(string path, bool playable)
         {
             var layout = AssetPipeline.ReadJson<Layout>("milestone_village.json");
             UnityEngine.SceneManagement.Scene scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+            // Opening a scene unloads assets nobody holds, so the library is loaded afterwards.
+            var library = AssetDatabase.LoadAssetAtPath<GameLibrary>(AssetPipeline.LibraryPath);
             var land = new GameObject("Land");
             foreach (string id in layout.terrain)
             {
@@ -65,8 +66,11 @@ namespace Kingdoms.Editor
 
             var scenery = new GameObject("Scenery");
             var fields = new Dictionary<string, List<Instance>>();
-            library.landmarks.Clear();
-            library.bridges.Clear();
+            if (playable)
+            {
+                library.landmarks.Clear();
+                library.bridges.Clear();
+            }
             foreach (Instance item in layout.instances)
             {
                 if (item.group == "trees" || item.group == "grass" || item.group == "rocks")
