@@ -572,7 +572,7 @@ namespace Kingdoms.World
             if (!united) return;
             match.Over = true;
             foreach (Realm realm in left) match.Winners.Add(realm.Id);
-            State.Tell(left.Count > 0 ? left[0].Id : 0, $"{string.Join(" and ", left.ConvertAll(r => r.Name))} rule the land.");
+            State.Tell(left.Count > 0 ? left[0].Id : 0, $"{string.Join(" and ", left.ConvertAll(r => r.Name))} {(left.Count == 1 ? "rules" : "rule")} the land.");
         }
 
         private void CheckOccupation(Realm realm)

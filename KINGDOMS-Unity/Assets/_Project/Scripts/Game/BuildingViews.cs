@@ -153,6 +153,7 @@ namespace Kingdoms.Game
             if (building.Phase == BuildingPhase.UnderConstruction) progress = (float)building.BuildProgress / building.Definition.BuildWork;
             view.Shown = view.Shown < 0 ? progress : Mathf.MoveTowards(view.Shown, progress, Time.deltaTime * 0.5f);
             float limit = view.Shown >= 0.999f ? 100000 : view.Model.transform.position.y + 0.25f + view.Height * view.Shown;
+            block.Clear();
             block.SetFloat(BuildHeight, limit);
             foreach (Renderer item in view.Renderers)
             {

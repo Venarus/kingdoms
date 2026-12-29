@@ -131,7 +131,7 @@ namespace Kingdoms.Game
                 {
                     float x = (i / (float)Cells - 0.5f) * size;
                     float z = (j / (float)Cells - 0.5f) * size;
-                    points[j * row + i] = new Vector3(x, (float)terrain.HeightAt(x, z), z);
+                    points[j * row + i] = new Vector3(x, (float)terrain.GroundAt(x, z), z);
                     uv[j * row + i] = new Vector2(x, z) / 70;
                     colors[j * row + i] = GroundColor(terrain, x, z, points[j * row + i].y);
                 }
@@ -262,8 +262,8 @@ namespace Kingdoms.Game
 
         private static float Slope(ILandscape terrain, float x, float z)
         {
-            float dx = (float)(terrain.HeightAt(x + 1.2, z) - terrain.HeightAt(x - 1.2, z)) / 2.4f;
-            float dz = (float)(terrain.HeightAt(x, z + 1.2) - terrain.HeightAt(x, z - 1.2)) / 2.4f;
+            float dx = (float)(terrain.GroundAt(x + 1.2, z) - terrain.GroundAt(x - 1.2, z)) / 2.4f;
+            float dz = (float)(terrain.GroundAt(x, z + 1.2) - terrain.GroundAt(x, z - 1.2)) / 2.4f;
             return Mathf.Sqrt(dx * dx + dz * dz);
         }
 
@@ -327,7 +327,7 @@ namespace Kingdoms.Game
                         if (tree && z > 60 && Mathf.Abs(x) < 90 && random.NextDouble() < 0.7) continue;
                         if (RegionTerrain.DistanceToSeat(x, z) < (low ? 1 : 5) || terrain.RoadDistance(x, z) < (tree ? 5 : 3)) continue;
                     }
-                    float height = (float)terrain.HeightAt(x, z);
+                    float height = (float)terrain.GroundAt(x, z);
                     if (terrain.HasWater && height < terrain.WaterLevel + 0.7) continue;
                     if (Slope(terrain, x, z) > (tree ? 0.85f : 1.1f)) continue;
                     float grove = Mathf.PerlinNoise(x * 0.028f + plant.Id.Length * 7, z * 0.028f + 3);

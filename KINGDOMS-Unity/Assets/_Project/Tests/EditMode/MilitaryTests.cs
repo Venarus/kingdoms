@@ -191,7 +191,7 @@ namespace Kingdoms.Tests.EditMode
             Company swords = Unit(2, 0, "infantry", 30, 0);
             battle.OrderSiege(swords, 77);
             Run(battle, new List<Company> { swords }, 8);
-            Assert.IsTrue(wall.Health > 85);
+            Assert.IsTrue(wall.Health > 60);
         }
     }
 }

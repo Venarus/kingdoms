@@ -155,6 +155,8 @@ namespace Kingdoms.World
             return ground;
         }
 
+        public double GroundAt(double x, double z) => Bare(x, z);
+
         public bool IsWater(double x, double z)
         {
             if (OnBridge(x, z) || InFord(x, z)) return false;

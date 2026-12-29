@@ -204,7 +204,7 @@ namespace Kingdoms.AI
             if (enemy == null) return;
             // The longer a match lasts, the more a ruler risks.
             double minutes = State.Tick * WorldSimulation.TickSeconds / 60;
-            double courage = (Level == Difficulty.Hard ? 0.85 : Level == Difficulty.Normal ? 1.05 : 1.35) * Math.Max(0.35, 1.15 - minutes * 0.03);
+            double courage = (Level == Difficulty.Hard ? 0.85 : Level == Difficulty.Normal ? 1.05 : 1.35) * Math.Max(0.35, 1.15 - minutes * 0.045);
             int least = Level == Difficulty.Hard ? 4 : Level == Difficulty.Normal ? 5 : 6;
             bool marching = army.Exists(c => c.Position.DistanceTo(home) > 80 && c.Order != OrderType.None);
             bool attack = army.Count >= least && State.Strength(realm.Id) > State.Strength(enemy.Id) * (marching ? courage * 0.6 : courage);

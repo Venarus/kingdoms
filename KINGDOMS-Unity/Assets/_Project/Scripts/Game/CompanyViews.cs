@@ -285,6 +285,7 @@ namespace Kingdoms.Game
                     run = Mathf.Max(3.4f, pace);
                 }
                 else goal = centre + facing * new Vector3((float)slots[i].X, 0, (float)slots[i].Z);
+                goal = Dry(session, centre, goal);
 
                 Vector3 way = goal - soldier.Position;
                 way.y = 0;
@@ -317,6 +318,17 @@ namespace Kingdoms.Game
             view.Moving = walkers * 2 > view.Soldiers.Count;
             Kick(session, view);
             Carry(view, facing);
+        }
+
+        // On bridges and banks the men crowd towards their company instead of stepping into the river.
+        private static Vector3 Dry(GameSession session, Vector3 centre, Vector3 goal)
+        {
+            for (int i = 0; i < 5 && session.Terrain.IsWater(goal.x, goal.z); i += 1)
+            {
+                goal.x = Mathf.Lerp(goal.x, centre.x, 0.35f);
+                goal.z = Mathf.Lerp(goal.z, centre.z, 0.35f);
+            }
+            return goal;
         }
 
         private static void Pose(Soldier soldier, float dt)

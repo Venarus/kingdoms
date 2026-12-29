@@ -394,7 +394,7 @@ namespace Kingdoms.UI
             list.Add(Choice("Goods", ("Lean", s.Wealth == 0, () => s.Wealth = 0), ("Normal", s.Wealth == 1, () => s.Wealth = 1), ("Rich", s.Wealth == 2, () => s.Wealth = 2)));
             list.Add(Choice("Start", ("Village", !s.GrownTown, () => s.GrownTown = false), ("Town with army", s.GrownTown, () => s.GrownTown = true)));
             if (s.AiOpponents > 0) list.Add(Choice("Difficulty", ((Difficulty[])Enum.GetValues(typeof(Difficulty))).Select(d => (d.ToString(), s.Difficulty == d, (Action)(() => s.Difficulty = d))).ToArray()));
-            list.Add(Choice("Speed", (new[] { 75, 100, 150, 200 }).Select(v => ($"{v / 100f:0.##}x", s.Speed == v, (Action)(() => s.Speed = v))).ToArray()));
+            list.Add(Choice("Speed", (new[] { 75, 100, 150, 200 }).Select(v => ((v / 100f).ToString("0.##", System.Globalization.CultureInfo.InvariantCulture) + "x", s.Speed == v, (Action)(() => s.Speed = v))).ToArray()));
             list.Add(Choice("Victory", ("Strongholds and banners", s.BannerVictory, () => s.BannerVictory = true), ("Strongholds only", !s.BannerVictory, () => s.BannerVictory = false)));
             return Ui.Box("row rules", list, Preview(s));
         }

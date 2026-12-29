@@ -12,6 +12,10 @@ namespace Kingdoms.Military
     public sealed class BattleSystem
     {
         public const double SightRange = 28;
+
+        // Fights last long enough to bring up a second line, to flank or to break off.
+        private const double Tempo = 0.5;
+        private const double ChargeTempo = 0.7;
         public const double RoutMorale = 15;
         public const double RallyMorale = 45;
 
@@ -205,7 +209,7 @@ namespace Kingdoms.Military
             double height = terrain.HeightAt(attacker.Position.X, attacker.Position.Z) - terrain.HeightAt(target.Position.X, target.Position.Z);
             value *= 1 + Math.Max(-0.25, Math.Min(0.25, height * 0.06));
             value *= (0.6 + attacker.Morale * 0.004) * (0.7 + attacker.Supply * 0.003);
-            return value * flank;
+            return value * flank * Tempo;
         }
 
         /// <summary>1 from the front, 1.25 from the side, 1.6 from behind.</summary>
@@ -261,7 +265,7 @@ namespace Kingdoms.Military
             {
                 // Spears stop a charge from the front.
                 bool stopped = target.Definition.AgainstMounted > 1.5 && flank < 1.1;
-                power += company.Soldiers * unit.ChargeDamage * Formations.Effect(company.Formation).Charge * (stopped ? 0.15 : 1);
+                power += company.Soldiers * unit.ChargeDamage * ChargeTempo * Formations.Effect(company.Formation).Charge * (stopped ? 0.15 : 1);
             }
             Strike(company, target.Id, false, power, flank, target.Position, distance);
         }

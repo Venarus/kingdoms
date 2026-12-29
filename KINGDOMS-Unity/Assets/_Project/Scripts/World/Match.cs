@@ -143,6 +143,9 @@ namespace Kingdoms.World
 
         double WaterLevel { get; }
 
+        /// <summary>The earth itself, without the decks of bridges.</summary>
+        double GroundAt(double x, double z);
+
         /// <summary>Distance to the middle of the next road.</summary>
         double RoadDistance(double x, double z);
 

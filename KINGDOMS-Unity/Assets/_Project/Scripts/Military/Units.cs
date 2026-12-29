@@ -45,7 +45,7 @@ namespace Kingdoms.Military
 
         /// <summary>Factor on arrows that hit this unit. Tall spears leave no hand for a large shield.</summary>
         public double ArrowWeakness = 1;
-        public double SiegeDamage = 0.15;
+        public double SiegeDamage = 0.28;
 
         /// <summary>Seconds from one blow or volley to the next.</summary>
         public double Interval = 1.4;
@@ -79,9 +79,9 @@ namespace Kingdoms.Military
             new UnitDefinition { Id = "spearmen", DisplayName = "Spearmen", Role = "Stops cavalry. Weak against arrows.", AssetId = "SM_AUR_Unit_Spearman", Soldiers = 12, Attack = 1.75, Defence = 6, Range = 3, AgainstMounted = 2.8, ArrowWeakness = 1.35, Speed = 2.5, Interval = 1.6, Gold = 14, Cost = Tools(3) },
             new UnitDefinition { Id = "archers", DisplayName = "Archers", Role = "Kill from afar. Helpless in close fight.", AssetId = "SM_AUR_Unit_Archer", Soldiers = 10, Health = 8, Attack = 1.4, Defence = 2, Range = 42, Speed = 2.7, SiegeDamage = 0.02, Interval = 2.6, Windup = 0.55, Gold = 14, Cost = Tools(2) },
             new UnitDefinition { Id = "heavy_infantry", DisplayName = "Heavy infantry", Role = "Slow and hard to kill. Holds the line.", AssetId = "SM_AUR_Unit_Heavy", Soldiers = 10, Health = 14, Attack = 2.9, Defence = 11, Speed = 2, Interval = 1.7, Windup = 0.55, Gold = 26, Cost = Tools(6) },
-            new UnitDefinition { Id = "cavalry", DisplayName = "Cavalry", Role = "Fast. Its charge breaks archers and open lines, spears stop it.", AssetId = "SM_AUR_Unit_Cavalry", Soldiers = 8, Health = 18, Attack = 3, Defence = 5, Speed = 6.2, ChargeDamage = 7.5, AgainstRanged = 1.6, Mounted = true, SiegeDamage = 0.05, Interval = 1.3, Gold = 34, Cost = Tools(6) },
-            new UnitDefinition { Id = "ram", DisplayName = "Battering ram", Role = "Breaks buildings. Cannot fight soldiers.", AssetId = "SM_AUR_Siege_Ram", Soldiers = 4, Health = 40, Attack = 0.4, Defence = 14, Speed = 1.4, SiegeDamage = 6, Interval = 2.2, Windup = 0.7, Gold = 30, Cost = new[] { new ResourceAmount(ResourceType.Wood, 30), new ResourceAmount(ResourceType.Tools, 4) } },
-            new UnitDefinition { Id = "catapult", DisplayName = "Catapult", Role = "Stones for walls and crowds. Needs protection.", AssetId = "SM_AUR_Siege_Catapult", Soldiers = 3, Health = 34, Attack = 6, Defence = 6, Range = 60, MinRange = 14, Blast = 7, Speed = 1.3, SiegeDamage = 5, Interval = 6, Windup = 0.5, MissileSpeed = 24, Gold = 48, Cost = new[] { new ResourceAmount(ResourceType.Wood, 40), new ResourceAmount(ResourceType.Tools, 6) } },
+            new UnitDefinition { Id = "cavalry", DisplayName = "Cavalry", Role = "Fast. Its charge breaks archers and open lines, spears stop it.", AssetId = "SM_AUR_Unit_Cavalry", Soldiers = 8, Health = 18, Attack = 3, Defence = 5, Speed = 6.2, ChargeDamage = 7.5, AgainstRanged = 1.6, Mounted = true, SiegeDamage = 0.09, Interval = 1.3, Gold = 34, Cost = Tools(6) },
+            new UnitDefinition { Id = "ram", DisplayName = "Battering ram", Role = "Breaks buildings. Cannot fight soldiers.", AssetId = "SM_AUR_Siege_Ram", Soldiers = 4, Health = 40, Attack = 0.4, Defence = 14, Speed = 1.4, SiegeDamage = 8, Interval = 2.2, Windup = 0.7, Gold = 30, Cost = new[] { new ResourceAmount(ResourceType.Wood, 30), new ResourceAmount(ResourceType.Tools, 4) } },
+            new UnitDefinition { Id = "catapult", DisplayName = "Catapult", Role = "Stones for walls and crowds. Needs protection.", AssetId = "SM_AUR_Siege_Catapult", Soldiers = 3, Health = 34, Attack = 10, Defence = 6, Range = 60, MinRange = 14, Blast = 7, Speed = 1.3, SiegeDamage = 5, Interval = 6, Windup = 0.5, MissileSpeed = 24, Gold = 48, Cost = new[] { new ResourceAmount(ResourceType.Wood, 40), new ResourceAmount(ResourceType.Tools, 6) } },
         };
 
         public static UnitDefinition Get(string id)

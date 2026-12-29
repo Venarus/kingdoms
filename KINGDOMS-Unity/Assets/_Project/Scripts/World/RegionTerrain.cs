@@ -62,6 +62,8 @@ namespace Kingdoms.World
             return height;
         }
 
+        public double GroundAt(double x, double z) => HeightAt(x, z);
+
         public bool IsWater(double x, double z) => HasWater && HeightAt(x, z) < WaterLevel + 0.15;
 
         public bool IsBlocked(double x, double z)

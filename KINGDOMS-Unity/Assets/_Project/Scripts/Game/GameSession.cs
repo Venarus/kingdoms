@@ -367,7 +367,11 @@ namespace Kingdoms.Game
                     if (built) break;
                 }
             }
-            foreach (Building building in Kingdom.Buildings) building.Phase = BuildingPhase.Active;
+            foreach (Building building in Kingdom.Buildings)
+            {
+                building.Phase = BuildingPhase.Active;
+                building.Health = building.Definition.MaxHealth;
+            }
             for (int i = 0; i < 24; i += 1) Kingdom.Citizens.Add(new Citizen(Kingdom.TakeId()));
             World.RunHours(5);
         }
