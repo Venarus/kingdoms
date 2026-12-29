@@ -9,6 +9,8 @@ using Kingdoms.UI;
 using Kingdoms.World;
 using NUnit.Framework;
 using UnityEngine;
+using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.LowLevel;
 using UnityEngine.SceneManagement;
 using UnityEngine.TestTools;
 
@@ -149,6 +151,137 @@ namespace Kingdoms.Tests.PlayMode
             yield return null;
             Assert.IsTrue(GameObject.Find("Land of Battlefield") == null);
             Assert.IsFalse(hud.ResultShown);
+        }
+
+        /// <summary>Plays with a mouse and a keyboard, exactly as a person does: clicks, frame, orders, building.</summary>
+        [UnityTest]
+        public IEnumerator MouseAndKeysCommandTheArmy()
+        {
+            InputSettings settings = InputSystem.settings;
+            InputSettings.BackgroundBehavior behaviour = settings.backgroundBehavior;
+            InputSettings.EditorInputBehaviorInPlayMode editor = settings.editorInputBehaviorInPlayMode;
+            settings.backgroundBehavior = InputSettings.BackgroundBehavior.IgnoreFocus;
+            settings.editorInputBehaviorInPlayMode = InputSettings.EditorInputBehaviorInPlayMode.AllDeviceInputAlwaysGoesToGameView;
+            Mouse mouse = InputSystem.AddDevice<Mouse>();
+            Keyboard keyboard = InputSystem.AddDevice<Keyboard>();
+            try
+            {
+                Session.Skirmish("Tester", RegionId.Aurenhold, new MatchSettings { AiOpponents = 1, Seed = 7 });
+                Session.SetSpeed(0);
+                yield return null;
+                Game.Selection hand = Game.Selection.Instance;
+                hand.PointerOverInterface = () => false;
+                View.EdgeScrolling = false;
+                Company[] own = Session.World.CompaniesIn(Session.Land).Where(c => c.OwnerId == 0).ToArray();
+                Company enemy = Session.World.CompaniesIn(Session.Land).First(c => c.OwnerId == 1);
+                Assert.AreEqual(3, own.Length);
+                var field = new Point(own[0].Position.X - 20, own[0].Position.Z + 34);
+                for (int i = 0; i < own.Length; i += 1) own[i].Position = new Point(field.X + (i - 1) * 16, field.Z);
+                enemy.Position = new Point(field.X, field.Z + 26);
+                Look((float)field.X, (float)field.Z + 8, 205, 95);
+                for (int i = 0; i < 90; i += 1) yield return null;
+
+                Vector2 On(Point place)
+                {
+                    Vector3 screen = Camera.main.WorldToScreenPoint(Session.OnGround(place.X, place.Z) + Vector3.up);
+                    return new Vector2(screen.x, screen.y);
+                }
+
+                IEnumerator Pointer(Vector2 place, params MouseButton[] buttons)
+                {
+                    var state = new MouseState { position = place };
+                    foreach (MouseButton button in buttons) state = state.WithButton(button);
+                    InputSystem.QueueStateEvent(mouse, state);
+                    yield return null;
+                    yield return null;
+                }
+
+                IEnumerator Click(Vector2 place, MouseButton button)
+                {
+                    yield return Pointer(place);
+                    yield return Pointer(place, button);
+                    yield return Pointer(place);
+                }
+
+                IEnumerator Keys(params Key[] keys)
+                {
+                    InputSystem.QueueStateEvent(keyboard, new KeyboardState(keys));
+                    yield return null;
+                    yield return null;
+                }
+
+                yield return Click(On(own[0].Position), MouseButton.Left);
+                CollectionAssert.AreEqual(new[] { own[0].Id }, hand.Companies.Ids.ToArray());
+                yield return Keys(Key.LeftShift);
+                yield return Click(On(own[1].Position), MouseButton.Left);
+                yield return Keys();
+                Assert.AreEqual(2, hand.Companies.Ids.Count());
+
+                // A frame around everybody.
+                float left = own.Min(c => On(c.Position).x) - 30;
+                float right = own.Max(c => On(c.Position).x) + 30;
+                float low = own.Min(c => On(c.Position).y) - 30;
+                float high = own.Max(c => On(c.Position).y) + 30;
+                yield return Pointer(new Vector2(left, low));
+                yield return Pointer(new Vector2(left, low), MouseButton.Left);
+                yield return Pointer(new Vector2(right, high), MouseButton.Left);
+                Assert.IsTrue(hand.Box.HasValue);
+                yield return Pointer(new Vector2(right, high));
+                Assert.AreEqual(3, hand.Companies.Ids.Count());
+
+                var goal = new Point(field.X + 4, field.Z + 12);
+                yield return Click(On(goal), MouseButton.Right);
+                Assert.IsTrue(own.All(c => c.Order == OrderType.Move));
+                Assert.Less(own.Min(c => c.Destination.DistanceTo(goal)), 9);
+
+                yield return Keys(Key.G);
+                yield return Keys();
+                Assert.IsTrue(hand.AimingAdvance);
+                yield return Click(On(goal), MouseButton.Left);
+                Assert.IsTrue(own.All(c => c.Order == OrderType.AttackMove));
+                yield return Keys(Key.H);
+                yield return Keys();
+                Assert.IsTrue(own.All(c => c.Holding));
+                yield return Keys(Key.X);
+                yield return Keys();
+                Assert.IsTrue(own.All(c => !c.Holding && c.Order == OrderType.None));
+
+                yield return Pointer(On(enemy.Position));
+                Assert.AreSame(enemy, hand.Hovered);
+                StringAssert.StartsWith("Attack", hand.Intent);
+                yield return Click(On(enemy.Position), MouseButton.Right);
+                Assert.IsTrue(own.All(c => c.Order == OrderType.Attack && c.TargetId == enemy.Id));
+
+                // A click on free ground raises a building.
+                Building seat = Session.Kingdom.Buildings[0];
+                var site = new Point(0, 0);
+                bool found = false;
+                for (int radius = 26; radius < 60 && !found; radius += 3)
+                {
+                    for (int step = 0; step < 24 && !found; step += 1)
+                    {
+                        float angle = step * Mathf.PI / 12;
+                        site = new Point(Mathf.Round((float)seat.X + Mathf.Sin(angle) * radius), Mathf.Round((float)seat.Z + Mathf.Cos(angle) * radius));
+                        found = Session.World.CanPlace(0, Session.Catalog.Get("cottage"), site.X, site.Z, false) == Construction.PlacementResult.Allowed;
+                    }
+                }
+                Assert.IsTrue(found);
+                Look((float)site.X, (float)site.Z, 205, 80);
+                for (int i = 0; i < 90; i += 1) yield return null;
+                int before = Session.Kingdom.Buildings.Count;
+                hand.BeginPlacing("cottage");
+                Vector3 ground = Camera.main.WorldToScreenPoint(Session.OnGround(site.X, site.Z));
+                yield return Click(new Vector2(ground.x, ground.y), MouseButton.Left);
+                Assert.AreEqual(before + 1, Session.Kingdom.Buildings.Count);
+                Assert.IsNull(hand.Placing);
+            }
+            finally
+            {
+                InputSystem.RemoveDevice(mouse);
+                InputSystem.RemoveDevice(keyboard);
+                settings.backgroundBehavior = behaviour;
+                settings.editorInputBehaviorInPlayMode = editor;
+            }
         }
 
         [UnityTest]

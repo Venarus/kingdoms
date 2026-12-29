@@ -203,6 +203,16 @@ namespace Kingdoms.Game
             Connect(host, port, playerName, PlayerPrefs.GetString(TokenKey(host, port), string.Empty));
         }
 
+        /// <summary>A running match of somebody else that this player left or lost.</summary>
+        public bool CanReturn => PlayerPrefs.GetString(ReturnKey, string.Empty).Length > 0;
+
+        /// <summary>Goes back into the own kingdom of that match.</summary>
+        public void ReturnToMatch(string playerName)
+        {
+            string[] parts = PlayerPrefs.GetString(ReturnKey, string.Empty).Split(' ');
+            if (parts.Length == 2 && int.TryParse(parts[0], out int port)) Join(parts[1], port, playerName);
+        }
+
         public void LookForRooms(bool active)
         {
             if (active == (browser != null)) return;
@@ -268,6 +278,7 @@ namespace Kingdoms.Game
                 return;
             }
             client.Update();
+            if (server == null && client.World != null && Match != null && Match.Over && CanReturn) PlayerPrefs.DeleteKey(ReturnKey);
             if (client.Refusal != null) EndMatch(client.Refusal);
             else if (!client.IsConnected) EndMatch(client.World == null ? "The room was closed." : "The connection was lost. Join again to return to your kingdom.");
             else MatchMessage = string.Empty;
@@ -325,11 +336,19 @@ namespace Kingdoms.Game
             client = joining;
             joining.WorldReplaced += () =>
             {
-                PlayerPrefs.SetString(TokenKey(host, port), joining.Token);
+                // The host never has to come back, and must not overwrite the key of a guest on the same computer.
+                if (server == null)
+                {
+                    PlayerPrefs.SetString(TokenKey(host, port), joining.Token);
+                    PlayerPrefs.SetString(ReturnKey, $"{port} {host}");
+                    PlayerPrefs.Save();
+                }
                 bool corrected = Mode == GameMode.Match && joining.Corrections > 0;
                 Begin(joining.World, joining.RealmId, joining.World.State.Match != null ? GameMode.Match : GameMode.Campaign, corrected);
             };
         }
+
+        private const string ReturnKey = "return-to";
 
         private static string TokenKey(string host, int port) => $"match-{host}-{port}";
 

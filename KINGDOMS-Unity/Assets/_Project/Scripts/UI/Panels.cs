@@ -451,6 +451,8 @@ namespace Kingdoms.UI
         private void Companies(VisualElement into, List<Company> companies)
         {
             VisualElement list = Ui.Box("wrap");
+            // A large army gets smaller cards, so that the panel never hides the battle.
+            bool small = companies.Count > 5;
             foreach (IGrouping<UnitDefinition, Company> kind in companies.GroupBy(c => c.Definition))
             {
                 foreach (Company company in kind)
@@ -458,15 +460,16 @@ namespace Kingdoms.UI
                     UnitDefinition unit = company.Definition;
                     float health = (float)((company.Soldiers * unit.Health - company.Wounds) / (unit.Soldiers * unit.Health));
                     int id = company.Id;
+                    string doing = company.Routing ? "Flees" : small ? OrderName(company) : $"{OrderName(company)}, {FormationName(company.Formation).ToLowerInvariant()}";
                     VisualElement card = Ui.Box(
-                        "unit",
+                        small ? "unit small" : "unit",
                         Ui.Icon(Regional(unit.AssetId), "unit-icon"),
                         Ui.Box(
                             "grow",
-                            Ui.Text($"{unit.DisplayName} {company.Soldiers}/{unit.Soldiers}", company.Routing ? "bad" : ""),
+                            Ui.Text(small ? unit.DisplayName : $"{unit.DisplayName} {company.Soldiers}/{unit.Soldiers}", company.Routing ? "bad" : ""),
                             Ui.Bar(health, Color.Lerp(new Color(0.8f, 0.2f, 0.12f), new Color(0.36f, 0.7f, 0.3f), health)),
                             Ui.Bar((float)company.Morale / 100),
-                            Ui.Text(company.Routing ? "Flees" : $"{OrderName(company)}, {FormationName(company.Formation).ToLowerInvariant()}", "role")));
+                            Ui.Text(small ? $"{company.Soldiers}/{unit.Soldiers} {doing.ToLowerInvariant()}" : doing, "role")));
                     // A click on a card keeps only this company.
                     card.RegisterCallback<ClickEvent>(_ => Do(() => Selection.Instance.Companies.Replace(new[] { id })));
                     if (companies.Count <= 8) list.Add(card);
@@ -485,14 +488,13 @@ namespace Kingdoms.UI
                 Selection.Instance.Command(CommandType.Retreat, 0, store?.X ?? 0, store == null ? 0 : store.Z + store.SizeZ / 2 + 9);
             }, companies.All(c => c.Order == OrderType.Retreat)));
             orders.Add(Order("Disband", "Survivors become citizens again.", () => Selection.Instance.Command(CommandType.Disband), false));
-            into.Add(orders);
             VisualElement formations = Ui.Box("wrap orders");
             foreach (Formation formation in Enum.GetValues(typeof(Formation)))
             {
                 Formation wish = formation;
                 formations.Add(Order(FormationName(formation), FormationEffect(formation), () => Selection.Instance.SetFormation(wish), companies.All(c => c.Formation == formation)));
             }
-            into.Add(formations);
+            into.Add(Ui.Box("row bars", orders, Ui.Box("divider"), formations));
             Formation common = companies[0].Formation;
             into.Add(Ui.Text(companies.All(c => c.Formation == common) ? FormationEffect(common) : "The companies stand in different formations.", "role"));
         }

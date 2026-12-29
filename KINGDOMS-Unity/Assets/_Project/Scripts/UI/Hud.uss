@@ -43,7 +43,7 @@
 .tabs { position: absolute; left: 0; top: 66px; width: 92px; }
 .tab { width: 92px; height: 46px; margin: 0 0 3px 0; border-left-width: 0; font-size: 16px; }
 .side { position: absolute; left: 100px; top: 66px; width: 392px; bottom: 262px; }
-.context { position: absolute; left: 262px; right: 372px; bottom: 12px; min-height: 96px; }
+.context { position: absolute; left: 262px; max-width: 1286px; bottom: 12px; min-height: 96px; }
 .news { position: absolute; right: 12px; bottom: 16px; width: 344px; }
 .news-line { white-space: normal; margin-bottom: 5px; font-size: 15px; }
 
@@ -89,6 +89,10 @@
 .standings { position: absolute; right: 12px; top: 64px; width: 250px; padding: 8px 12px; }
 .unit { flex-direction: row; align-items: center; width: 206px; margin: 0 6px 4px 0; padding: 3px 6px; background-color: rgba(60, 52, 42, 0.6); border-width: 1px; border-color: var(--line); }
 .unit:hover { border-color: var(--gold); }
+.unit.small { width: 150px; margin: 0 5px 4px 0; padding: 3px 5px; font-size: 14px; }
+.unit.small .unit-icon { width: 34px; height: 34px; margin-right: 5px; }
+.bars { align-items: flex-start; }
+.divider { width: 1px; align-self: stretch; margin: 5px 8px 3px 6px; background-color: var(--line); }
 .unit-icon { width: 46px; height: 46px; margin-right: 7px; }
 .role { white-space: normal; font-size: 13px; color: var(--muted); }
 .orders { margin-top: 3px; }

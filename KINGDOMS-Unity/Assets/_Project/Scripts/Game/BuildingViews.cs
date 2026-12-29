@@ -23,6 +23,7 @@ namespace Kingdoms.Game
             public GameObject Scaffold;
             public float Height;
             public float Shown = -1;
+            public float Drawn = -1;
             public Vector2 Size;
             public float NextSmoke;
         }
@@ -152,13 +153,12 @@ namespace Kingdoms.Game
             float progress = 1;
             if (building.Phase == BuildingPhase.UnderConstruction) progress = (float)building.BuildProgress / building.Definition.BuildWork;
             view.Shown = view.Shown < 0 ? progress : Mathf.MoveTowards(view.Shown, progress, Time.deltaTime * 0.5f);
-            float limit = view.Shown >= 0.999f ? 100000 : view.Model.transform.position.y + 0.25f + view.Height * view.Shown;
-            block.Clear();
-            block.SetFloat(BuildHeight, limit);
-            foreach (Renderer item in view.Renderers)
+            if (view.Drawn != view.Shown)
             {
-                if (view.Shown >= 0.999f) item.SetPropertyBlock(null);
-                else item.SetPropertyBlock(block);
+                view.Drawn = view.Shown;
+                block.Clear();
+                block.SetFloat(BuildHeight, view.Model.transform.position.y + 0.25f + view.Height * view.Shown);
+                foreach (Renderer item in view.Renderers) item.SetPropertyBlock(view.Shown >= 0.999f ? null : block);
             }
             if (site && view.Scaffold == null) view.Scaffold = CreateScaffold(session, building, view);
             if (!site && view.Scaffold != null)

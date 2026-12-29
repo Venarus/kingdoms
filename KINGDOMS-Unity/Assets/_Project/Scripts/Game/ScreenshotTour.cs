@@ -44,6 +44,13 @@ namespace Kingdoms.Game
             // The menu has applied the player's own setting by now; a pointer at the screen edge must not move the tour.
             View.EdgeScrolling = false;
             string part = at + 2 < arguments.Length && !arguments[at + 2].StartsWith("-") ? arguments[at + 2] : "all";
+            if (part == "profile")
+            {
+                yield return Profile();
+                File.WriteAllLines(Path.Combine(folder, "performance_profile.txt"), report);
+                Application.Quit();
+                yield break;
+            }
             if (part != "campaign") yield return Battle();
             if (part == "match")
             {
@@ -206,6 +213,37 @@ namespace Kingdoms.Game
                 yield return Shot("field_" + theme.ToString().ToLowerInvariant());
             }
 
+            yield return Eight();
+        }
+
+        // Which part of the game takes the time: everything is switched off once.
+        private IEnumerator Profile()
+        {
+            yield return Eight();
+            foreach (string title in new[] { "Hud", "CompanyViews", "CitizenViews", "BuildingViews", "BannerViews", "Effects", "RegionLand", "ScatterField" })
+            {
+                List<MonoBehaviour> parts = FindObjectsByType<MonoBehaviour>(FindObjectsSortMode.None).Where(m => m.GetType().Name == title && m.enabled).ToList();
+                foreach (MonoBehaviour item in parts) item.enabled = false;
+                yield return Measure($"without {title} ({parts.Count})");
+                foreach (MonoBehaviour item in parts) item.enabled = true;
+            }
+            foreach (UnityEngine.UIElements.UIDocument item in FindObjectsByType<UnityEngine.UIElements.UIDocument>(FindObjectsSortMode.None)) item.rootVisualElement.style.display = UnityEngine.UIElements.DisplayStyle.None;
+            yield return Measure("interface invisible");
+            Session.SetSpeed(0);
+            yield return Measure("simulation stopped");
+            foreach (FigureAnimator figure in FindObjectsByType<FigureAnimator>(FindObjectsSortMode.None))
+            {
+                foreach (Animation player in figure.GetComponentsInChildren<Animation>()) player.enabled = false;
+            }
+            yield return Measure("no animation");
+            foreach (SkinnedMeshRenderer skin in FindObjectsByType<SkinnedMeshRenderer>(FindObjectsSortMode.None)) skin.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            yield return Measure("no shadows of men");
+            foreach (FigureAnimator figure in FindObjectsByType<FigureAnimator>(FindObjectsSortMode.None)) figure.gameObject.SetActive(false);
+            yield return Measure("no men");
+        }
+
+        private IEnumerator Eight()
+        {
             // The heaviest case: eight kingdoms, all armies in the middle.
             Session.Skirmish("Alaric", RegionId.Aurenhold, Rules(RegionId.Aurenhold, 7, 3));
             yield return new WaitForSecondsRealtime(2);
@@ -301,14 +339,26 @@ namespace Kingdoms.Game
         private IEnumerator Measure(string name)
         {
             var times = new List<float>();
+            var timing = new FrameTiming[1];
+            double main = 0;
+            double render = 0;
+            double gpu = 0;
+            int timed = 0;
             float end = Time.realtimeSinceStartup + 4;
             while (Time.realtimeSinceStartup < end)
             {
                 yield return null;
                 times.Add(Time.unscaledDeltaTime * 1000);
+                FrameTimingManager.CaptureFrameTimings();
+                if (FrameTimingManager.GetLatestTimings(1, timing) == 0) continue;
+                timed += 1;
+                main += timing[0].cpuMainThreadFrameTime;
+                render += timing[0].cpuRenderThreadFrameTime;
+                gpu += timing[0].gpuFrameTime;
             }
             times.Sort();
-            report.Add($"{name}: average {1000 / times.Average():0} fps, slowest 1 percent {1000 / times[(int)(times.Count * 0.99f)]:0} fps, {Session.Kingdom.Citizens.Count} citizens, {Session.Kingdom.Buildings.Count} buildings, memory {UnityEngine.Profiling.Profiler.GetTotalReservedMemoryLong() / 1048576} MB");
+            timed = Math.Max(timed, 1);
+            report.Add($"{name}: average {1000 / times.Average():0} fps, slowest 1 percent {1000 / times[(int)(times.Count * 0.99f)]:0} fps, {Session.Kingdom.Citizens.Count} citizens, {Session.Kingdom.Buildings.Count} buildings, main thread {main / timed:0.0} ms, render thread {render / timed:0.0} ms, graphics card {gpu / timed:0.0} ms, men and arrows {CompanyViews.Instance.Milliseconds:0.0} ms, memory {UnityEngine.Profiling.Profiler.GetTotalReservedMemoryLong() / 1048576} MB");
         }
     }
 }

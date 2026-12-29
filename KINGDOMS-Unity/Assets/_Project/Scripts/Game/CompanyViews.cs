@@ -25,6 +25,7 @@ namespace Kingdoms.Game
         private readonly List<Matrix4x4> trails = new List<Matrix4x4>();
         private readonly HashSet<int> alive = new HashSet<int>();
         private readonly List<int> gone = new List<int>();
+        private readonly Plane[] planes = new Plane[6];
         private Mesh ringMesh;
         private Mesh arrowMesh;
         private Mesh trailMesh;
@@ -46,6 +47,9 @@ namespace Kingdoms.Game
             public int Strikes;
             public float NextDust;
             public bool Moving;
+
+            /// <summary>Time that passed while nobody looked at these men.</summary>
+            public float Owed;
         }
 
         private sealed class Soldier
@@ -69,6 +73,9 @@ namespace Kingdoms.Game
             public float Arc;
             public bool Stone;
         }
+
+        /// <summary>Average time this class needs for a frame.</summary>
+        public float Milliseconds { get; private set; }
 
         public int SoldierCount
         {
@@ -147,6 +154,7 @@ namespace Kingdoms.Game
 
         private void LateUpdate()
         {
+            long started = System.Diagnostics.Stopwatch.GetTimestamp();
             GameSession session = GameSession.Instance;
             float dt = Time.deltaTime * session.TimeScale;
             clock += dt;
@@ -162,7 +170,17 @@ namespace Kingdoms.Game
                 view.Company = company;
                 Muster(session, view);
             }
-            foreach (int id in alive) Refresh(session, views[id], dt);
+            GeometryUtility.CalculateFrustumPlanes(Camera.main, planes);
+            foreach (int id in alive)
+            {
+                View view = views[id];
+                view.Owed += dt;
+                // Men outside the picture only take a step now and then.
+                Vector3 middle = session.OnGround(view.Company.Position.X, view.Company.Position.Z);
+                if ((Time.frameCount + id) % 8 != 0 && !GeometryUtility.TestPlanesAABB(planes, new Bounds(middle, new Vector3(30, 14, 30)))) continue;
+                Refresh(session, view, view.Owed);
+                view.Owed = 0;
+            }
             ShowEvents(session);
             gone.Clear();
             foreach (int id in views.Keys)
@@ -190,6 +208,8 @@ namespace Kingdoms.Game
             }
             DrawMissiles();
             DrawRings(session);
+            float spent = (System.Diagnostics.Stopwatch.GetTimestamp() - started) * 1000f / System.Diagnostics.Stopwatch.Frequency;
+            Milliseconds = Mathf.Lerp(Milliseconds, spent, 0.05f);
         }
 
         // ---- men -------------------------------------------------------------------

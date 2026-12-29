@@ -102,8 +102,13 @@ namespace Kingdoms.Game
                 }
                 Note($"joined by address {address}");
             }
-            while (Session.Room == null && Session.InMatch) yield return null;
+            while (Session.Room == null && Session.InMatch && Session.Mode != GameMode.Match) yield return null;
             yield return new WaitForSecondsRealtime(0.5f);
+            if (Session.Mode == GameMode.Match)
+            {
+                Note($"returned to the running match as {Session.Realm.Name}, realm {GameSession.Player}, {Session.Kingdom.Buildings.Count} buildings");
+                yield break;
+            }
             Session.Choose(RegionId.Drakhmar, true);
             yield return new WaitForSecondsRealtime(0.7f);
             yield return Shot("lobby");

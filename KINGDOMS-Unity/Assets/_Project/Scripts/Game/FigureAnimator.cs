@@ -8,6 +8,7 @@ namespace Kingdoms.Game
         [SerializeField] private Animation[] players = new Animation[0];
 
         private string current;
+        private float pace;
 
         public string Current => current;
 
@@ -23,6 +24,8 @@ namespace Kingdoms.Game
 
         public void Play(string clip, float speed = 1, bool restart = false)
         {
+            if (current == clip && !restart && Mathf.Abs(speed - pace) < 0.02f) return;
+            pace = speed;
             foreach (Animation player in players)
             {
                 AnimationState state = player[clip];

@@ -199,6 +199,7 @@ namespace Kingdoms.UI
         {
             Entry("Host game", () => Show("host"));
             Entry("Find LAN games", () => Show("rooms"));
+            if (GameSession.Instance.CanReturn) Entry("Return to the last match", ReturnToMatch);
             Back("main");
             sheet.Add(Ui.Text("Play with friends", "title"));
             sheet.Add(NameField());
@@ -228,6 +229,12 @@ namespace Kingdoms.UI
             PlayerPrefs.SetString("match-address", host);
             message.text = $"Knocking at {host} ...";
             GameSession.Instance.Join(host, port, playerName);
+            if (!GameSession.Instance.InMatch) message.text = GameSession.Instance.MatchMessage;
+        }
+
+        private void ReturnToMatch()
+        {
+            GameSession.Instance.ReturnToMatch(playerName);
             if (!GameSession.Instance.InMatch) message.text = GameSession.Instance.MatchMessage;
         }
 

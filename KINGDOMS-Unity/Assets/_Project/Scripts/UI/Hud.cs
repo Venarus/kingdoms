@@ -384,7 +384,7 @@ namespace Kingdoms.UI
                 VisualElement colour = Ui.Box("banner-dot");
                 colour.style.backgroundColor = Heraldry.Of(realm.Id);
                 int held = match.Banners.FindAll(b => b.OwnerId == realm.Id).Count;
-                VisualElement line = Ui.Box("row", colour, Ui.Text(realm.Name, realm.Defeated ? "grow muted" : realm.Id == GameSession.Player ? "grow good" : "grow"), Ui.Text(realm.Defeated ? "fallen" : $"{held} banners", "muted"));
+                VisualElement line = Ui.Box("row", colour, Ui.Text(realm.Name, realm.Defeated ? "grow muted" : realm.Id == GameSession.Player ? "grow good" : "grow"), Ui.Text(realm.Defeated ? "fallen" : $"{held} {(held == 1 ? "banner" : "banners")}", "muted"));
                 standings.Add(line);
                 if (!realm.Defeated && seat != null) standings.Add(Ui.Bar((float)seat.Health / seat.Definition.MaxHealth, Heraldry.Of(realm.Id)));
             }
