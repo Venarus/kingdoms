@@ -15,6 +15,9 @@ namespace Kingdoms.World
         Eldraeth,
         Drakhmar,
         Nocthara,
+
+        /// <summary>The shared map of a match, no region of Eldoria.</summary>
+        Battlefield,
     }
 
     /// <summary>Character of an AI ruler, 0 to 100 each.</summary>
@@ -31,7 +34,11 @@ namespace Kingdoms.World
     {
         public int Id;
         public string Name;
+        /// <summary>The people: architecture, armour and banners.</summary>
         public RegionId Region;
+
+        /// <summary>The map the kingdom stands on: the own region in a campaign, the battlefield in a match.</summary>
+        public RegionId Land;
         public KingdomState Kingdom;
         public DynastyState Dynasty;
 
@@ -43,6 +50,9 @@ namespace Kingdoms.World
 
         /// <summary>Hours the region has been held by enemies without defenders.</summary>
         public int OccupiedHours;
+
+        /// <summary>The stronghold fell; the player only watches now.</summary>
+        public bool Defeated;
     }
 
     /// <summary>Companies fight in the map of the region they stand in; between regions they are on the road.</summary>
@@ -78,6 +88,9 @@ namespace Kingdoms.World
 
         public List<WorldNews> News { get; } = new List<WorldNews>();
 
+        /// <summary>Null in a campaign.</summary>
+        public MatchState Match { get; set; }
+
         public int Day => Realms.Count == 0 ? 0 : Realms[0].Kingdom.Day;
 
         public Realm Find(int id)
@@ -87,7 +100,7 @@ namespace Kingdoms.World
 
         public Realm OwnerOf(RegionId region)
         {
-            return Realms.Find(r => r.Region == region);
+            return Realms.Find(r => r.Land == region);
         }
 
         public List<int> RealmIds()

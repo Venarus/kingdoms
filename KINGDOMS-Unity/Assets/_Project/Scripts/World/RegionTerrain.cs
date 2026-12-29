@@ -8,7 +8,7 @@ namespace Kingdoms.World
     /// the origin, the ruler's seat on a rise to the north, a road between them, and what marks the region.
     /// The same on every computer, so matches stay in step.
     /// </summary>
-    public sealed class RegionTerrain : ITerrain
+    public sealed class RegionTerrain : ILandscape
     {
         public const double SeatX = 0;
         public const double SeatZ = -54;
@@ -28,6 +28,8 @@ namespace Kingdoms.World
         }
 
         public RegionId Region { get; }
+
+        public RegionId Theme => Region;
 
         /// <summary>Surface of the sea in Thalmor, of the pond in Eldraeth and of the lava in Drakhmar.</summary>
         public double WaterLevel { get; }
@@ -81,6 +83,11 @@ namespace Kingdoms.World
             double centre = SeatX + (10 * Math.Sin(along * Math.PI) + 9 * along) * Smooth(0, 0.35, along);
             return Math.Sqrt((x - centre) * (x - centre) + (z - at) * (z - at));
         }
+
+        public double TownDistance(double x, double z) => Math.Min(DistanceToSeat(x, z) + 12, Math.Sqrt(x * x + z * z) - 14);
+
+        /// <summary>The campaign has groves for the eye only.</summary>
+        public double WoodAt(double x, double z) => 0;
 
         public static double DistanceToSeat(double x, double z)
         {

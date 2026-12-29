@@ -60,6 +60,16 @@ namespace Kingdoms.Core
         public int Storage;
 
         public string UpgradeTo;
+
+        /// <summary>Damage of the garrison's arrows per volley, 0 for unarmed buildings.</summary>
+        public double ArrowDamage;
+        public double ArrowRange;
+
+        /// <summary>False for the ruler's seat: it stands from the start and cannot be replaced.</summary>
+        public bool Buildable = true;
+
+        /// <summary>Gold a market earns each day.</summary>
+        public int GoldPerDay;
     }
 
     public sealed class BuildingCatalog
@@ -93,6 +103,9 @@ namespace Kingdoms.Core
     /// <summary>First balance pass for Aurenhold. One farm, mill and bakery feed about twenty people.</summary>
     public static class AurenholdBuildings
     {
+        /// <summary>Seat of a ruler in a match. Whoever loses it has lost.</summary>
+        public const string Stronghold = "stronghold";
+
         public static BuildingCatalog Create()
         {
             return new BuildingCatalog(new[]
@@ -109,7 +122,9 @@ namespace Kingdoms.Core
                 new BuildingDefinition { Id = "smelter", DisplayName = "Smelter", AssetId = "SM_AUR_Smelter_A", Width = 8, Depth = 7, Cost = Cost(8, 18), BuildWork = 30, Jobs = 2, Occupation = Occupation.Smelter, Recipe = new Recipe(6, new[] { new ResourceAmount(ResourceType.IronOre, 2), new ResourceAmount(ResourceType.Wood, 1) }, Of(ResourceType.IronIngot, 1)) },
                 new BuildingDefinition { Id = "blacksmith", DisplayName = "Blacksmith", AssetId = "SM_AUR_Blacksmith_A", Width = 9.5, Depth = 7.5, Cost = Cost(14, 14), BuildWork = 32, Jobs = 2, Occupation = Occupation.Blacksmith, Recipe = new Recipe(6, new[] { new ResourceAmount(ResourceType.IronIngot, 1), new ResourceAmount(ResourceType.Wood, 1) }, Of(ResourceType.Tools, 1)) },
                 new BuildingDefinition { Id = "barracks", DisplayName = "Barracks", AssetId = "SM_AUR_Barracks_A", Width = 14, Depth = 9, Cost = Cost(24, 24), BuildWork = 48, MaxHealth = 260 },
-                new BuildingDefinition { Id = "watchtower", DisplayName = "Watchtower", AssetId = "SM_AUR_Castle_Tower_B", Width = 7, Depth = 7, Cost = Cost(8, 34), BuildWork = 44, MaxHealth = 320 },
+                new BuildingDefinition { Id = "watchtower", DisplayName = "Watchtower", AssetId = "SM_AUR_Castle_Tower_B", Width = 7, Depth = 7, Cost = Cost(8, 34), BuildWork = 44, MaxHealth = 420, ArrowDamage = 9, ArrowRange = 40 },
+                new BuildingDefinition { Id = "market", DisplayName = "Market", AssetId = "SM_AUR_Market_A", Width = 11, Depth = 9, Cost = Cost(22, 8), BuildWork = 30, MaxHealth = 140, GoldPerDay = 14 },
+                new BuildingDefinition { Id = Stronghold, DisplayName = "Stronghold", AssetId = "SM_AUR_Stronghold_A", Width = 38, Depth = 33, BuildWork = 1, MaxHealth = 2600, Housing = 30, Jobs = 6, Occupation = Occupation.Carrier, Storage = 2600, ArrowDamage = 22, ArrowRange = 48, Buildable = false },
             });
         }
 

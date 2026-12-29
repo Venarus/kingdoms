@@ -21,6 +21,12 @@ namespace Kingdoms.AI
         public KingdomAi(WorldSimulation world)
         {
             this.world = world;
+            if (world.State.Match != null)
+            {
+                var commander = new MatchAi(world);
+                world.HourEnded += _ => commander.Think();
+                return;
+            }
             world.DayEnded += _ => Think();
         }
 
@@ -231,7 +237,7 @@ namespace Kingdoms.AI
             {
                 Company company = entry.Company;
                 if (company.Routing) continue;
-                company.Formation = company.Definition.Mounted ? Formation.Wedge : company.Definition.IsRanged ? Formation.HoldPosition : invaded ? Formation.DefensiveLine : Formation.Line;
+                company.Formation = company.Definition.Mounted ? Formation.Wedge : invaded ? Formation.DefensiveLine : Formation.Line;
                 bool weak = company.Soldiers * 3 < company.Definition.Soldiers || company.Supply < 25;
                 if (entry.Region != realm.Region)
                 {

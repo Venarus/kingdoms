@@ -74,6 +74,108 @@ namespace Kingdoms.Tests.EditMode
         }
 
         [Test]
+        public void PlayersMeetInTheRoomAndEnterTheSameBattlefield()
+        {
+            var settings = new MatchSettings { Players = 3, AiOpponents = 1, RoomName = "Test field", Seed = 5 };
+            using (var server = new MatchServer(0, settings, TestWorld.Catalog))
+            using (MatchClient host = Join(server.Port, "Ada"))
+            {
+                Wait(() => host.Room != null, () => Pump(server, 0, host), "host sits down");
+                using (MatchClient guest = Join(server.Port, "Ada"))
+                {
+                    Wait(() => guest.Room != null && host.Room.Seats.FindAll(s => s.Taken).Count == 3, () => Pump(server, 0, host, guest), "guest sits down");
+                    Assert.AreEqual("Ada 2", host.Room.Seats[1].Name);
+                    Assert.AreEqual("Ada 2 is not ready.", server.Start());
+                    guest.Choose(RegionId.Drakhmar, true);
+                    Wait(() => host.Room.Seats[1].Ready && host.Room.Seats[1].People == RegionId.Drakhmar, () => Pump(server, 0, host, guest), "guest is ready");
+                    // Changed rules make everybody agree again.
+                    server.Change(new MatchSettings { Players = 2, AiOpponents = 1, Seed = 9, Theme = RegionId.Varkhen });
+                    Assert.IsTrue(server.Start() != null);
+                    guest.Choose(RegionId.Drakhmar, true);
+                    Wait(() => server.Room.Seats[1].Ready, () => Pump(server, 0, host, guest), "guest agrees");
+                    Assert.IsTrue(server.Start() == null);
+                    Wait(() => host.World != null && guest.World != null, () => Pump(server, 0, host, guest), "match starts");
+                    Assert.AreEqual(0, host.RealmId);
+                    Assert.AreEqual(1, guest.RealmId);
+                    Assert.AreEqual(3, guest.World.State.Realms.Count);
+                    Assert.AreEqual(RegionId.Drakhmar, guest.World.State.Realms[1].Region);
+                    Assert.IsTrue(guest.World.State.Realms[2].Ai != null);
+
+                    // Both armies meet in the middle and fight the same battle on all three worlds.
+                    int[] Own(MatchClient c) => c.World.State.Army.FindAll(e => e.Company.OwnerId == c.RealmId).ConvertAll(e => e.Company.Id).ToArray();
+                    host.Send(new Command { Type = CommandType.AttackMove, X = 0, Z = 0, Companies = Own(host) });
+                    guest.Send(new Command { Type = CommandType.AttackMove, X = 0, Z = 0, Companies = Own(guest) });
+                    for (int i = 0; i < 700; i += 1) Pump(server, 0.2, host, guest);
+                    Wait(() => host.Turn == server.Turn && guest.Turn == server.Turn, () => Pump(server, 0, host, guest), "guests catch up");
+                    uint sum = MatchServer.Checksum(server.World.State);
+                    Assert.IsTrue(sum == MatchServer.Checksum(host.World.State));
+                    Assert.IsTrue(sum == MatchServer.Checksum(guest.World.State));
+                    Assert.AreEqual(0, server.Corrections);
+                    int soldiers = 0;
+                    foreach (ArmyEntry entry in server.World.State.Army)
+                    {
+                        if (entry.Company.OwnerId < 2) soldiers += entry.Company.Soldiers;
+                    }
+                    Assert.IsTrue(soldiers < 68, "nobody was hurt");
+
+                    // Giving up is announced to everybody.
+                    guest.Send(new Command { Type = CommandType.Surrender });
+                    Wait(() => host.World.State.Realms[1].Defeated && guest.World.State.Realms[1].Defeated, () => Pump(server, 0.2, host, guest), "defeat is known");
+                }
+            }
+        }
+
+        [Test]
+        public void ALostGuestFreesTheSeatAndTheNextOneTakesIt()
+        {
+            using (var server = new MatchServer(0, new MatchSettings { Players = 2 }, TestWorld.Catalog))
+            using (MatchClient host = Join(server.Port, "Ada"))
+            {
+                MatchClient gone = Join(server.Port, "Bruno");
+                Wait(() => host.Room != null && host.Room.Seats[1].Taken, () => Pump(server, 0, host, gone), "Bruno sits down");
+                using (MatchClient late = Join(server.Port, "Cleo"))
+                {
+                    Wait(() => late.Refusal != null, () => Pump(server, 0, host, gone, late), "the room is full");
+                    Assert.AreEqual("The room is full.", late.Refusal);
+                }
+                gone.Dispose();
+                Wait(() => !host.Room.Seats[1].Taken, () => Pump(server, 0, host), "the seat is free");
+                using (MatchClient next = Join(server.Port, "Dana"))
+                {
+                    Wait(() => host.Room.Seats[1].Name == "Dana", () => Pump(server, 0, host, next), "Dana sits down");
+                }
+            }
+        }
+
+        [Test]
+        public void RoomsAreFoundOnTheLocalNetwork()
+        {
+            using (var beacon = new LanBeacon(0))
+            using (var browser = new LanBrowser(beacon.Port))
+            {
+                var room = new LanRoom { Port = 27960, Name = "Fields of Eldoria", Host = "Ada", Map = "Medium", Players = 1, Places = 4 };
+                Wait(() => browser.Rooms.Count > 0, () =>
+                {
+                    browser.Update(0.05);
+                    beacon.Update(room);
+                }, "the room answers");
+                Assert.AreEqual(1, browser.Rooms.Count);
+                Assert.AreEqual("Fields of Eldoria", browser.Rooms[0].Name);
+                Assert.AreEqual(4, browser.Rooms[0].Places);
+                Assert.IsTrue(browser.Rooms[0].SameVersion);
+                // A closed room disappears from the list.
+                for (int i = 0; i < 12; i += 1) browser.Update(0.5);
+                Assert.AreEqual(0, browser.Rooms.Count);
+            }
+        }
+
+        private static void Pump(MatchServer server, double seconds, params MatchClient[] clients)
+        {
+            server.Update(seconds);
+            foreach (MatchClient client in clients) client.Update();
+        }
+
+        [Test]
         public void TwoPlayersBuildTradeAndFightInTheSameWorld()
         {
             using (var match = new Match())

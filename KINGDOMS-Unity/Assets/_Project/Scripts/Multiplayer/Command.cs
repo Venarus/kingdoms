@@ -39,6 +39,8 @@ namespace Kingdoms.Multiplayer
         Sell,
         SetLaw,
         Appoint,
+        Hold,
+        Surrender,
     }
 
     /// <summary>
@@ -94,7 +96,7 @@ namespace Kingdoms.Multiplayer
         public bool Apply(WorldSimulation world)
         {
             Realm realm = world.State.Find(RealmId);
-            if (realm == null) return false;
+            if (realm == null || realm.Defeated) return false;
             KingdomState kingdom = realm.Kingdom;
             DiplomacyState diplomacy = world.State.Diplomacy;
             int day = world.State.Day;
@@ -159,6 +161,8 @@ namespace Kingdoms.Multiplayer
                     if (!Enum.IsDefined(typeof(Seat), A) || person == null || !person.Alive || person.Id == realm.Dynasty.RulerId || person.AgeAt(day) < DynastySystem.Adult) return false;
                     DynastySystem.Appoint(realm.Dynasty, (Seat)A, person, day);
                     return true;
+                case CommandType.Surrender:
+                    return world.Surrender(RealmId);
                 default:
                     return Lead(world, realm);
             }
@@ -177,7 +181,7 @@ namespace Kingdoms.Multiplayer
         private bool Lead(WorldSimulation world, Realm realm)
         {
             var group = new List<Company>();
-            RegionId region = realm.Region;
+            RegionId region = realm.Land;
             foreach (int id in Companies)
             {
                 ArmyEntry entry = world.State.Army.Find(e => e.Company.Id == id);
@@ -201,6 +205,9 @@ namespace Kingdoms.Multiplayer
                     return true;
                 case CommandType.Siege:
                     group.ForEach(c => battle.OrderSiege(c, A));
+                    return true;
+                case CommandType.Hold:
+                    group.ForEach(battle.OrderHold);
                     return true;
                 case CommandType.Stop:
                     group.ForEach(battle.OrderStop);

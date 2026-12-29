@@ -148,6 +148,9 @@ namespace Kingdoms.Core
         /// <summary>Set by the steward and the legitimacy of the ruler.</summary>
         public int HappinessBonus { get; set; }
 
+        /// <summary>People who come each day beyond the usual one to three. Matches grow faster than campaigns.</summary>
+        public int Newcomers { get; set; }
+
         public int NextId { get; set; } = 1;
 
         public List<Building> Buildings { get; } = new List<Building>();
@@ -240,6 +243,16 @@ namespace Kingdoms.Core
             double dz = a.Z - b.Z;
             return Math.Sqrt(dx * dx + dz * dz);
         }
+    }
+
+    /// <summary>Ground whose woods, roads and fords matter to an army.</summary>
+    public interface IBattleGround : ITerrain
+    {
+        /// <summary>Factor on marching speed: above 1 on roads, below 1 in woods and fords.</summary>
+        double PaceAt(double x, double z);
+
+        /// <summary>Part of all arrows that branches stop, 0 to 1.</summary>
+        double CoverAt(double x, double z);
     }
 
     /// <summary>What the simulation needs to know about the ground.</summary>

@@ -10,7 +10,7 @@ namespace Kingdoms.Military
         DefensiveLine,
         ShieldWall,
         Wedge,
-        HoldPosition,
+        Column,
     }
 
     public enum OrderType
@@ -21,6 +21,7 @@ namespace Kingdoms.Military
         Attack,
         Siege,
         Retreat,
+        Hold,
     }
 
     public sealed class UnitDefinition
@@ -40,7 +41,29 @@ namespace Kingdoms.Military
         public double Speed = 2.2;
         public double ChargeDamage;
         public double AgainstMounted = 1;
+        public double AgainstRanged = 1;
+
+        /// <summary>Factor on arrows that hit this unit. Tall spears leave no hand for a large shield.</summary>
+        public double ArrowWeakness = 1;
         public double SiegeDamage = 0.15;
+
+        /// <summary>Seconds from one blow or volley to the next.</summary>
+        public double Interval = 1.4;
+
+        /// <summary>Seconds from the start of a blow until it lands.</summary>
+        public double Windup = 0.45;
+
+        /// <summary>Metres per second of arrows and stones.</summary>
+        public double MissileSpeed = 30;
+
+        /// <summary>Radius in which a stone hurts, 0 for all other weapons.</summary>
+        public double Blast;
+
+        /// <summary>Closer enemies cannot be shot at.</summary>
+        public double MinRange;
+
+        /// <summary>One sentence for the interface: what the unit is good and bad at.</summary>
+        public string Role = string.Empty;
         public bool Mounted;
         public ResourceAmount[] Cost = Recipe.Nothing;
         public int Gold = 10;
@@ -52,12 +75,13 @@ namespace Kingdoms.Military
     {
         public static readonly IReadOnlyList<UnitDefinition> All = new[]
         {
-            new UnitDefinition { Id = "infantry", DisplayName = "Infantry", AssetId = "SM_AUR_Unit_Infantry", Attack = 2.2, Defence = 5, Gold = 12, Cost = Tools(3) },
-            new UnitDefinition { Id = "heavy_infantry", DisplayName = "Heavy infantry", AssetId = "SM_AUR_Unit_Heavy", Health = 13, Attack = 2.9, Defence = 9, Speed = 1.8, Gold = 26, Cost = Tools(6) },
-            new UnitDefinition { Id = "spearmen", DisplayName = "Spearmen", AssetId = "SM_AUR_Unit_Spearman", Attack = 1.9, Defence = 6, Range = 3, AgainstMounted = 2.4, Gold = 14, Cost = Tools(3) },
-            new UnitDefinition { Id = "archers", DisplayName = "Archers", AssetId = "SM_AUR_Unit_Archer", Health = 8, Attack = 1.4, Defence = 2, Range = 45, Speed = 2.3, SiegeDamage = 0.02, Gold = 14, Cost = Tools(2) },
-            new UnitDefinition { Id = "cavalry", DisplayName = "Cavalry", AssetId = "SM_AUR_Unit_Cavalry", Soldiers = 6, Health = 18, Attack = 3.2, Defence = 5, Speed = 5.5, ChargeDamage = 7, Mounted = true, SiegeDamage = 0.05, Gold = 34, Cost = Tools(6) },
-            new UnitDefinition { Id = "ram", DisplayName = "Battering ram", AssetId = "SM_AUR_Siege_Ram", Soldiers = 4, Health = 40, Attack = 0.4, Defence = 14, Speed = 1.1, SiegeDamage = 6, Gold = 30, Cost = new[] { new ResourceAmount(ResourceType.Wood, 30), new ResourceAmount(ResourceType.Tools, 4) } },
+            new UnitDefinition { Id = "infantry", DisplayName = "Swordsmen", Role = "Flexible front line. Beats spears and archers in close fight.", AssetId = "SM_AUR_Unit_Infantry", Soldiers = 12, Attack = 2.3, Defence = 5, Speed = 2.6, Interval = 1.3, Gold = 12, Cost = Tools(3) },
+            new UnitDefinition { Id = "spearmen", DisplayName = "Spearmen", Role = "Stops cavalry. Weak against arrows.", AssetId = "SM_AUR_Unit_Spearman", Soldiers = 12, Attack = 1.75, Defence = 6, Range = 3, AgainstMounted = 2.8, ArrowWeakness = 1.35, Speed = 2.5, Interval = 1.6, Gold = 14, Cost = Tools(3) },
+            new UnitDefinition { Id = "archers", DisplayName = "Archers", Role = "Kill from afar. Helpless in close fight.", AssetId = "SM_AUR_Unit_Archer", Soldiers = 10, Health = 8, Attack = 1.4, Defence = 2, Range = 42, Speed = 2.7, SiegeDamage = 0.02, Interval = 2.6, Windup = 0.55, Gold = 14, Cost = Tools(2) },
+            new UnitDefinition { Id = "heavy_infantry", DisplayName = "Heavy infantry", Role = "Slow and hard to kill. Holds the line.", AssetId = "SM_AUR_Unit_Heavy", Soldiers = 10, Health = 14, Attack = 2.9, Defence = 11, Speed = 2, Interval = 1.7, Windup = 0.55, Gold = 26, Cost = Tools(6) },
+            new UnitDefinition { Id = "cavalry", DisplayName = "Cavalry", Role = "Fast. Its charge breaks archers and open lines, spears stop it.", AssetId = "SM_AUR_Unit_Cavalry", Soldiers = 8, Health = 18, Attack = 3, Defence = 5, Speed = 6.2, ChargeDamage = 7.5, AgainstRanged = 1.6, Mounted = true, SiegeDamage = 0.05, Interval = 1.3, Gold = 34, Cost = Tools(6) },
+            new UnitDefinition { Id = "ram", DisplayName = "Battering ram", Role = "Breaks buildings. Cannot fight soldiers.", AssetId = "SM_AUR_Siege_Ram", Soldiers = 4, Health = 40, Attack = 0.4, Defence = 14, Speed = 1.4, SiegeDamage = 6, Interval = 2.2, Windup = 0.7, Gold = 30, Cost = new[] { new ResourceAmount(ResourceType.Wood, 30), new ResourceAmount(ResourceType.Tools, 4) } },
+            new UnitDefinition { Id = "catapult", DisplayName = "Catapult", Role = "Stones for walls and crowds. Needs protection.", AssetId = "SM_AUR_Siege_Catapult", Soldiers = 3, Health = 34, Attack = 6, Defence = 6, Range = 60, MinRange = 14, Blast = 7, Speed = 1.3, SiegeDamage = 5, Interval = 6, Windup = 0.5, MissileSpeed = 24, Gold = 48, Cost = new[] { new ResourceAmount(ResourceType.Wood, 40), new ResourceAmount(ResourceType.Tools, 6) } },
         };
 
         public static UnitDefinition Get(string id)
@@ -102,7 +126,7 @@ namespace Kingdoms.Military
                 case Formation.DefensiveLine: return new FormationEffect(0.9, 1.3, 1.1, 0.85, 0.7);
                 case Formation.ShieldWall: return new FormationEffect(0.7, 1.7, 2.6, 0.5, 0.2);
                 case Formation.Wedge: return new FormationEffect(1.2, 0.8, 0.9, 1.05, 1.6);
-                case Formation.HoldPosition: return new FormationEffect(1, 1.15, 1, 1, 0.5);
+                case Formation.Column: return new FormationEffect(0.65, 0.7, 0.8, 1.3, 0.6);
                 default: return new FormationEffect(1, 1, 1, 1, 1);
             }
         }
@@ -127,8 +151,8 @@ namespace Kingdoms.Military
             }
             else
             {
-                int ranks = formation == Formation.DefensiveLine || formation == Formation.HoldPosition ? 3 : 2;
-                int files = Math.Max(1, (int)Math.Ceiling(count / (double)ranks));
+                int ranks = formation == Formation.DefensiveLine ? 3 : 2;
+                int files = formation == Formation.Column ? 2 : Math.Max(1, (int)Math.Ceiling(count / (double)ranks));
                 for (int i = 0; i < count; i += 1) slots[i] = new Point((i % files - (files - 1) / 2.0) * gap, -(i / files) * gap);
             }
             double middle = 0;
@@ -188,6 +212,33 @@ namespace Kingdoms.Military
 
         public bool Fighting { get; set; }
 
+        /// <summary>Stays where it is and only fights what comes within reach.</summary>
+        public bool Holding { get; set; }
+
+        /// <summary>Seconds until the next blow may start.</summary>
+        public double Cooldown { get; set; }
+
+        /// <summary>Blows started so far. The picture shows one swing or volley for each.</summary>
+        public int Strikes { get; set; }
+
+        /// <summary>Seconds until the started blow lands, negative when none is on its way.</summary>
+        public double HitIn { get; set; } = -1;
+
+        public int HitTarget { get; set; } = -1;
+
+        public bool HitsBuilding { get; set; }
+
+        /// <summary>Damage the blow does if it lands.</summary>
+        public double HitPower { get; set; }
+
+        public double HitFlank { get; set; } = 1;
+
+        /// <summary>Where the target stood when arrows left the bow.</summary>
+        public Point HitPoint { get; set; }
+
+        /// <summary>End of an advance. The company goes on when a fight on the way is over.</summary>
+        public Point AdvanceGoal { get; set; }
+
         /// <summary>Seconds until a new path may be searched while chasing.</summary>
         public double Rethink { get; set; }
 
@@ -200,5 +251,44 @@ namespace Kingdoms.Military
         bool TryGet(int id, out Point position, out double radius, out int ownerId);
 
         void Damage(int id, double amount);
+
+        /// <summary>Closest building of an enemy within the range, measured to its wall.</summary>
+        bool TryNearest(Point from, double range, int ownerId, out int id);
+    }
+
+    public enum BattleEventType
+    {
+        /// <summary>A blow or volley starts.</summary>
+        Strike,
+
+        /// <summary>It lands. Amount is the damage.</summary>
+        Hit,
+
+        /// <summary>A tower shoots. Source is the building.</summary>
+        TowerShot,
+
+        /// <summary>A company breaks and runs.</summary>
+        Rout,
+    }
+
+    /// <summary>What the picture and the sound need to know about a battle. Never part of the state.</summary>
+    public readonly struct BattleEvent
+    {
+        public readonly BattleEventType Type;
+        public readonly int Source;
+        public readonly int Target;
+        public readonly bool OnBuilding;
+        public readonly double Amount;
+        public readonly Point Place;
+
+        public BattleEvent(BattleEventType type, int source, int target, bool onBuilding, double amount, Point place)
+        {
+            Type = type;
+            Source = source;
+            Target = target;
+            OnBuilding = onBuilding;
+            Amount = amount;
+            Place = place;
+        }
     }
 }

@@ -13,7 +13,7 @@ namespace Kingdoms.SaveSystem
     /// <summary>Save of a whole campaign: kingdoms, courts, treaties, armies and news.</summary>
     public static class WorldSave
     {
-        public const int Version = 1;
+        public const int Version = 2;
         private const uint Magic = 0x4B475744;
 
         public static byte[] Write(WorldState state)
@@ -26,6 +26,7 @@ namespace Kingdoms.SaveSystem
                     writer.Write(Version);
                     writer.Write(state.Tick);
                     writer.Write(state.NextCompanyId);
+                    WriteMatch(writer, state.Match);
                     WriteList(writer, state.Realms, WriteRealm);
                     WriteList(writer, state.Army, WriteArmy);
                     WriteDiplomacy(writer, state.Diplomacy);
@@ -45,6 +46,7 @@ namespace Kingdoms.SaveSystem
             using (BinaryReader reader = KingdomSave.Open(data, Magic, Version))
             {
                 var state = new WorldState { Tick = reader.ReadInt64(), NextCompanyId = reader.ReadInt32() };
+                state.Match = ReadMatch(reader);
                 ReadList(reader, state.Realms, r => ReadRealm(r, catalog));
                 ReadList(reader, state.Army, ReadArmy);
                 ReadDiplomacy(reader, state.Diplomacy);
@@ -53,11 +55,46 @@ namespace Kingdoms.SaveSystem
             }
         }
 
+        private static void WriteMatch(BinaryWriter writer, MatchState match)
+        {
+            writer.Write(match != null);
+            if (match == null) return;
+            match.Settings.Write(writer);
+            WriteList(writer, match.Banners, (w, b) =>
+            {
+                w.Write(b.Id);
+                w.Write(b.Name);
+                w.Write((int)b.Kind);
+                WritePoint(w, b.Place);
+                w.Write(b.OwnerId);
+                w.Write(b.ClaimantId);
+                w.Write(b.Progress);
+            });
+            writer.Write(match.Over);
+            WriteList(writer, match.Winners, (w, id) => w.Write(id));
+            writer.Write(match.HeldHours);
+            writer.Write(match.HolderId);
+        }
+
+        private static MatchState ReadMatch(BinaryReader reader)
+        {
+            if (!reader.ReadBoolean()) return null;
+            var match = new MatchState { Settings = MatchSettings.Read(reader) };
+            ReadList(reader, match.Banners, r => new Banner { Id = r.ReadInt32(), Name = r.ReadString(), Kind = (BannerKind)r.ReadInt32(), Place = ReadPoint(r), OwnerId = r.ReadInt32(), ClaimantId = r.ReadInt32(), Progress = r.ReadInt32() });
+            match.Over = reader.ReadBoolean();
+            ReadList(reader, match.Winners, r => r.ReadInt32());
+            match.HeldHours = reader.ReadInt32();
+            match.HolderId = reader.ReadInt32();
+            return match;
+        }
+
         private static void WriteRealm(BinaryWriter writer, Realm realm)
         {
             writer.Write(realm.Id);
             writer.Write(realm.Name);
             writer.Write((int)realm.Region);
+            writer.Write((int)realm.Land);
+            writer.Write(realm.Defeated);
             writer.Write(realm.OverlordId);
             writer.Write(realm.OccupiedHours);
             writer.Write(realm.Ai != null);
@@ -99,6 +136,8 @@ namespace Kingdoms.SaveSystem
                 Id = reader.ReadInt32(),
                 Name = reader.ReadString(),
                 Region = (RegionId)reader.ReadInt32(),
+                Land = (RegionId)reader.ReadInt32(),
+                Defeated = reader.ReadBoolean(),
                 OverlordId = reader.ReadInt32(),
                 OccupiedHours = reader.ReadInt32(),
             };
@@ -146,7 +185,13 @@ namespace Kingdoms.SaveSystem
             writer.Write(c.Definition.Id);
             WritePoint(writer, c.Position);
             WritePoint(writer, c.Destination);
-            foreach (double value in new[] { c.Facing, c.Wounds, c.Morale, c.Supply, c.RunUp, c.Rethink }) writer.Write(value);
+            WritePoint(writer, c.AdvanceGoal);
+            WritePoint(writer, c.HitPoint);
+            foreach (double value in new[] { c.Facing, c.Wounds, c.Morale, c.Supply, c.RunUp, c.Rethink, c.Cooldown, c.HitIn, c.HitPower, c.HitFlank }) writer.Write(value);
+            writer.Write(c.Strikes);
+            writer.Write(c.HitTarget);
+            writer.Write(c.HitsBuilding);
+            writer.Write(c.Holding);
             writer.Write(c.Soldiers);
             writer.Write((int)c.Formation);
             writer.Write((int)c.Order);
@@ -164,12 +209,22 @@ namespace Kingdoms.SaveSystem
             var c = new Company(id, owner, AurenholdUnits.Get(reader.ReadString()), ReadPoint(reader))
             {
                 Destination = ReadPoint(reader),
+                AdvanceGoal = ReadPoint(reader),
+                HitPoint = ReadPoint(reader),
                 Facing = reader.ReadDouble(),
                 Wounds = reader.ReadDouble(),
                 Morale = reader.ReadDouble(),
                 Supply = reader.ReadDouble(),
                 RunUp = reader.ReadDouble(),
                 Rethink = reader.ReadDouble(),
+                Cooldown = reader.ReadDouble(),
+                HitIn = reader.ReadDouble(),
+                HitPower = reader.ReadDouble(),
+                HitFlank = reader.ReadDouble(),
+                Strikes = reader.ReadInt32(),
+                HitTarget = reader.ReadInt32(),
+                HitsBuilding = reader.ReadBoolean(),
+                Holding = reader.ReadBoolean(),
                 Soldiers = reader.ReadInt32(),
                 Formation = (Formation)reader.ReadInt32(),
                 Order = (OrderType)reader.ReadInt32(),

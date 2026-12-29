@@ -40,6 +40,7 @@ namespace Kingdoms.Tests.EditMode
                 foreach (Building first in kingdom.Buildings) others.Buildings.Add(first);
                 foreach (BuildingDefinition definition in TestWorld.Catalog.All)
                 {
+                    if (!definition.Buildable) continue;
                     for (int copy = 0; copy < 2; copy += 1)
                     {
                         Assert.IsTrue(FindSite(others, terrain, definition, out double x, out double z), $"{region}: no place for {definition.Id}");

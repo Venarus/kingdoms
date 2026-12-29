@@ -32,6 +32,13 @@ namespace Kingdoms.Core
         private readonly double half;
         private readonly bool[] ground;
         private readonly byte[] obstacles;
+        private double[] cost;
+        private int[] parent;
+        private int[] seen;
+        private int[] closed;
+        private Node[] heap;
+        private int heapCount;
+        private int stamp;
 
         public PathGrid(ITerrain terrain, double cellSize = 2.5)
         {
@@ -76,16 +83,26 @@ namespace Kingdoms.Core
             if (start < 0 || goal < 0) return null;
             if (Visible(from, to) && Free(IndexOf(to))) return new List<Point> { to };
 
-            var cost = new Dictionary<int, double> { [start] = 0 };
-            var parent = new Dictionary<int, int>();
-            var closed = new HashSet<int>();
-            var open = new SortedSet<Node> { new Node(Estimate(start, goal), start) };
-            while (open.Count > 0)
+            // Arrays with a stamp instead of dictionaries: nothing is allocated or cleared per search.
+            if (cost == null)
             {
-                Node node = open.Min;
-                open.Remove(node);
-                if (!closed.Add(node.Cell)) continue;
-                if (node.Cell == goal) return Smooth(from, to, goal, start, parent);
+                cost = new double[size * size];
+                parent = new int[size * size];
+                seen = new int[size * size];
+                closed = new int[size * size];
+                heap = new Node[1024];
+            }
+            stamp += 1;
+            heapCount = 0;
+            cost[start] = 0;
+            seen[start] = stamp;
+            Push(new Node(Estimate(start, goal), start));
+            while (heapCount > 0)
+            {
+                Node node = Pop();
+                if (closed[node.Cell] == stamp) continue;
+                closed[node.Cell] = stamp;
+                if (node.Cell == goal) return Smooth(from, to, goal, start);
                 int cx = node.Cell % size;
                 int cz = node.Cell / size;
                 for (int dz = -1; dz <= 1; dz += 1)
@@ -97,17 +114,51 @@ namespace Kingdoms.Core
                         if (dx != 0 && dz != 0 && (!Free(cx + dx, cz) || !Free(cx, cz + dz))) continue;
                         int next = (cz + dz) * size + cx + dx;
                         double total = cost[node.Cell] + (dx != 0 && dz != 0 ? 1.41421356 : 1);
-                        if (cost.TryGetValue(next, out double known) && known <= total) continue;
+                        if (seen[next] == stamp && cost[next] <= total) continue;
                         cost[next] = total;
+                        seen[next] = stamp;
                         parent[next] = node.Cell;
-                        open.Add(new Node(total + Estimate(next, goal), next));
+                        Push(new Node(total + Estimate(next, goal), next));
                     }
                 }
             }
             return null;
         }
 
-        private List<Point> Smooth(Point from, Point to, int goal, int start, Dictionary<int, int> parent)
+        private void Push(Node node)
+        {
+            if (heapCount == heap.Length) Array.Resize(ref heap, heap.Length * 2);
+            int at = heapCount;
+            heapCount += 1;
+            while (at > 0)
+            {
+                int above = (at - 1) / 2;
+                if (heap[above].CompareTo(node) <= 0) break;
+                heap[at] = heap[above];
+                at = above;
+            }
+            heap[at] = node;
+        }
+
+        private Node Pop()
+        {
+            Node top = heap[0];
+            heapCount -= 1;
+            Node last = heap[heapCount];
+            int at = 0;
+            while (at * 2 + 1 < heapCount)
+            {
+                int below = at * 2 + 1;
+                if (below + 1 < heapCount && heap[below + 1].CompareTo(heap[below]) < 0) below += 1;
+                if (last.CompareTo(heap[below]) <= 0) break;
+                heap[at] = heap[below];
+                at = below;
+            }
+            heap[at] = last;
+            return top;
+        }
+
+        private List<Point> Smooth(Point from, Point to, int goal, int start)
         {
             var cells = new List<Point>();
             for (int at = goal; at != start; at = parent[at]) cells.Add(Center(at));

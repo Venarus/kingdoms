@@ -8,7 +8,7 @@ namespace Kingdoms.SaveSystem
     /// <summary>Versioned binary save with a checksum. Equal states give equal bytes.</summary>
     public static class KingdomSave
     {
-        public const int Version = 2;
+        public const int Version = 3;
         private const uint Magic = 0x4B474453;
 
         public static byte[] Write(KingdomState state)
@@ -37,6 +37,7 @@ namespace Kingdoms.SaveSystem
             writer.Write(state.TaxBonusPercent);
             writer.Write(state.HappinessBonus);
             writer.Write(state.Gold);
+            writer.Write(state.Newcomers);
             writer.Write(state.NextId);
             foreach (long[] totals in new[] { state.Produced, state.Consumed, state.Lost })
             {
@@ -105,6 +106,7 @@ namespace Kingdoms.SaveSystem
                 TaxBonusPercent = reader.ReadInt32(),
                 HappinessBonus = reader.ReadInt32(),
                 Gold = reader.ReadInt32(),
+                Newcomers = reader.ReadInt32(),
                 NextId = reader.ReadInt32(),
             };
             foreach (long[] totals in new[] { state.Produced, state.Consumed, state.Lost })

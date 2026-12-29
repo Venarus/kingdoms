@@ -37,6 +37,24 @@ namespace Kingdoms.Multiplayer
         /// <summary>The world was replaced: on joining and after a correction.</summary>
         public event Action WorldReplaced;
 
+        /// <summary>The room before the match, null once the match runs.</summary>
+        public Lobby Room { get; private set; }
+
+        /// <summary>Counts the changes of the room, so the interface knows when to draw it again.</summary>
+        public int RoomVersion { get; private set; }
+
+        public int Seat { get; private set; } = -1;
+
+        /// <summary>Picks a people and tells whether the player is ready.</summary>
+        public void Choose(RegionId people, bool ready)
+        {
+            link.Send(MessageType.Choose, w =>
+            {
+                w.Write((byte)people);
+                w.Write(ready);
+            });
+        }
+
         /// <summary>Null until the server has let the player in.</summary>
         public WorldSimulation World { get; private set; }
 
@@ -71,7 +89,14 @@ namespace Kingdoms.Multiplayer
             {
                 switch (type)
                 {
+                    case MessageType.Lobby:
+                        Seat = reader.ReadInt32();
+                        Token = reader.ReadString();
+                        Room = Lobby.Read(reader);
+                        RoomVersion += 1;
+                        break;
                     case MessageType.Welcome:
+                        Room = null;
                         RealmId = reader.ReadInt32();
                         Token = reader.ReadString();
                         Replace(reader);

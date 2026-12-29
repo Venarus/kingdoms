@@ -19,17 +19,17 @@ namespace Kingdoms.Multiplayer
     /// </summary>
     public sealed class MatchServer : IDisposable
     {
-        public const int Protocol = 1;
+        public const int Protocol = 2;
         public const int TicksPerTurn = 2;
         public const int TurnsPerChecksum = 25;
-        public const int MaxPlayers = 5;
+        public const int MaxPlayers = MatchSettings.MaxRealms;
         private const int MaxCommandsPerTurn = 40;
 
         private readonly TcpListener listener;
         private readonly BuildingCatalog catalog;
         private readonly Func<RegionId, ITerrain> terrains;
         private readonly List<Guest> guests = new List<Guest>();
-        private readonly string[] tokens;
+        private string[] tokens;
         private readonly List<Command> pending = new List<Command>();
         private readonly Dictionary<int, uint> checksums = new Dictionary<int, uint>();
         private double leftover;
@@ -39,6 +39,17 @@ namespace Kingdoms.Multiplayer
             public Link Link;
             public int RealmId = -1;
             public int CommandsThisTurn;
+        }
+
+        /// <summary>Opens a room. The world is made when the host starts the match.</summary>
+        public MatchServer(int port, MatchSettings settings, BuildingCatalog catalog)
+        {
+            this.catalog = catalog;
+            Room = new Lobby { Settings = settings };
+            Room.Arrange();
+            tokens = new string[Room.Seats.Count];
+            listener = new TcpListener(IPAddress.Any, port);
+            listener.Start();
         }
 
         public MatchServer(int port, int players, ulong seed, BuildingCatalog catalog, Func<RegionId, ITerrain> terrains, Point firstStart)
@@ -59,7 +70,94 @@ namespace Kingdoms.Multiplayer
             listener.Start();
         }
 
-        public WorldSimulation World { get; }
+        /// <summary>Null while the players still choose in the room.</summary>
+        public WorldSimulation World { get; private set; }
+
+        /// <summary>The room before the match, null for a campaign with friends.</summary>
+        public Lobby Room { get; }
+
+        public bool Started => World != null;
+
+        /// <summary>The host changes the rules. Everybody has to agree again.</summary>
+        public void Change(MatchSettings settings)
+        {
+            if (Started) return;
+            settings.Players = Math.Max(settings.Players, Room.Seats.FindAll(s => s.Taken && !s.Ai).Count);
+            settings.Validate();
+            var seated = new List<(Guest Guest, LobbySeat Seat, string Token)>();
+            foreach (Guest guest in guests)
+            {
+                if (guest.RealmId >= 0) seated.Add((guest, Room.Seats[guest.RealmId], tokens[guest.RealmId]));
+            }
+            Room.Settings = settings;
+            Room.Arrange();
+            tokens = new string[Room.Seats.Count];
+            foreach ((Guest guest, LobbySeat seat, string token) in seated)
+            {
+                guest.RealmId = Room.Seats.IndexOf(seat);
+                tokens[guest.RealmId] = token;
+                seat.Ready = seat.Host;
+            }
+            SendRoom();
+        }
+
+        /// <summary>Starts the match with everybody who is there. Returns what is missing, or null.</summary>
+        public string Start()
+        {
+            if (Started) return null;
+            string obstacle = Room.Obstacle();
+            if (obstacle != null) return obstacle;
+            var slots = new List<MatchSlot>();
+            var kept = new List<string>();
+            var places = new Dictionary<int, int>();
+            for (int i = 0; i < Room.Seats.Count; i += 1)
+            {
+                LobbySeat seat = Room.Seats[i];
+                if (!seat.Taken) continue;
+                places[i] = slots.Count;
+                slots.Add(new MatchSlot { Name = seat.Name, People = seat.People, Human = !seat.Ai });
+                kept.Add(tokens[i]);
+            }
+            Room.Settings.Players = slots.FindAll(s => s.Human).Count;
+            foreach (Guest guest in guests)
+            {
+                if (guest.RealmId >= 0) guest.RealmId = places[guest.RealmId];
+            }
+            // Seats of opponents get a token nobody knows, so nobody can take them.
+            tokens = kept.ToArray();
+            for (int i = 0; i < tokens.Length; i += 1) tokens[i] ??= NewToken();
+            World = WorldSimulation.NewMatch(Room.Settings, slots, catalog);
+            _ = new KingdomAi(World);
+            foreach (Guest guest in guests)
+            {
+                if (guest.RealmId >= 0) Welcome(guest);
+            }
+            return null;
+        }
+
+        private void SendRoom()
+        {
+            foreach (Guest guest in guests)
+            {
+                if (guest.RealmId < 0) continue;
+                guest.Link.Send(MessageType.Lobby, w =>
+                {
+                    w.Write(guest.RealmId);
+                    w.Write(tokens[guest.RealmId]);
+                    Room.Write(w);
+                });
+            }
+        }
+
+        private void Welcome(Guest guest)
+        {
+            guest.Link.Send(MessageType.Welcome, w =>
+            {
+                w.Write(guest.RealmId);
+                w.Write(tokens[guest.RealmId]);
+                WriteSnapshot(w);
+            });
+        }
 
         public int Turn { get; private set; }
 
@@ -90,7 +188,8 @@ namespace Kingdoms.Multiplayer
         public void Update(double seconds)
         {
             Receive();
-            leftover += seconds;
+            if (!Started) return;
+            leftover += seconds * (World.State.Match?.Settings.Speed ?? 100) / 100;
             double length = TicksPerTurn * WorldSimulation.TickSeconds;
             while (leftover >= length)
             {
@@ -164,7 +263,18 @@ namespace Kingdoms.Multiplayer
                     }
                 }
             }
+            bool left = false;
+            foreach (Guest guest in guests)
+            {
+                // Before the match a lost player frees the seat, later it stays reserved.
+                if (guest.Link.IsOpen || Started || guest.RealmId < 0) continue;
+                Room.Seats[guest.RealmId] = new LobbySeat { People = Room.Seats[guest.RealmId].People };
+                tokens[guest.RealmId] = null;
+                guest.RealmId = -1;
+                left = true;
+            }
             guests.RemoveAll(g => !g.Link.IsOpen);
+            if (left) SendRoom();
         }
 
         private void Handle(Guest guest, MessageType type, BinaryReader reader)
@@ -174,8 +284,18 @@ namespace Kingdoms.Multiplayer
                 case MessageType.Hello:
                     Admit(guest, reader.ReadInt32(), reader.ReadString(), reader.ReadString());
                     break;
+                case MessageType.Choose:
+                    var people = (RegionId)reader.ReadByte();
+                    bool ready = reader.ReadBoolean();
+                    if (Started || guest.RealmId < 0 || people >= RegionId.Nocthara) break;
+                    LobbySeat seat = Room.Seats[guest.RealmId];
+                    seat.People = people;
+                    seat.Ready = ready || seat.Host;
+                    SendRoom();
+                    break;
                 case MessageType.Command:
                     Command command = Command.Read(reader);
+                    if (!Started) break;
                     // A player speaks for the own kingdom only, and not without end.
                     if (guest.RealmId < 0 || command.RealmId != guest.RealmId || guest.CommandsThisTurn >= MaxCommandsPerTurn)
                     {
@@ -201,6 +321,11 @@ namespace Kingdoms.Multiplayer
         {
             string problem = protocol != Protocol ? "The game versions differ." : guest.RealmId >= 0 ? "Already connected." : null;
             int realm = -1;
+            if (problem == null && !Started)
+            {
+                Seat(guest, name);
+                return;
+            }
             if (problem == null)
             {
                 realm = token.Length > 0 ? Array.IndexOf(tokens, token) : Array.IndexOf(tokens, null);
@@ -218,18 +343,33 @@ namespace Kingdoms.Multiplayer
             }
             if (tokens[realm] == null) tokens[realm] = NewToken();
             guest.RealmId = realm;
-            World.State.Tell(realm, $"{(name.Length > 24 ? name.Substring(0, 24) : name)} rules {World.State.Find(realm).Name}.");
+            string title = name.Length > Lobby.NameLimit ? name.Substring(0, Lobby.NameLimit) : name;
+            World.State.Tell(realm, World.State.Match != null ? $"{title} has returned." : $"{title} rules {World.State.Find(realm).Name}.");
             // The news changed the world, so everybody gets the same state.
             foreach (Guest other in guests)
             {
                 if (other != guest && other.RealmId >= 0) other.Link.Send(MessageType.Resync, WriteSnapshot);
             }
-            guest.Link.Send(MessageType.Welcome, w =>
+            Welcome(guest);
+        }
+
+        private void Seat(Guest guest, string name)
+        {
+            int free = Room.Seats.FindIndex(s => !s.Taken);
+            if (free < 0)
             {
-                w.Write(realm);
-                w.Write(tokens[realm]);
-                WriteSnapshot(w);
-            });
+                guest.Link.Send(MessageType.Refused, w => w.Write("The room is full."));
+                return;
+            }
+            LobbySeat seat = Room.Seats[free];
+            seat.Name = Room.Unique(name);
+            seat.Taken = true;
+            // The first guest is the player who opened the room.
+            seat.Host = !Room.Seats.Exists(s => s.Host);
+            seat.Ready = seat.Host;
+            tokens[free] = NewToken();
+            guest.RealmId = free;
+            SendRoom();
         }
 
         private void WriteSnapshot(BinaryWriter writer)

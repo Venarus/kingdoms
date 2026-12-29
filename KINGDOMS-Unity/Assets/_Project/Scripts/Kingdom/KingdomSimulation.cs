@@ -59,7 +59,8 @@ namespace Kingdoms.Kingdom
             return ConstructionSystem.Place(State, Terrain, Catalog.Get(id), x, z, turned, out _);
         }
 
-        private Building AddFinished(string id, double x, double z)
+        /// <summary>Puts a finished building there without asking the rules. For founding a kingdom.</summary>
+        public Building AddFinished(string id, double x, double z)
         {
             var building = new Building(State.TakeId(), Catalog.Get(id), x, z, false) { Phase = BuildingPhase.Active };
             State.Buildings.Add(building);

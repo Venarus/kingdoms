@@ -200,7 +200,7 @@ namespace Kingdoms.Population
             // Newcomers want to see two days of bread for everyone, themselves included.
             int fed = state.Stored(ResourceType.Bread) / 2 - state.Citizens.Count;
             if (room == 0 || !attractive || fed <= 0) return;
-            int arrivals = Math.Min(Math.Min(room, fed), 1 + state.Random.Range(0, 2));
+            int arrivals = Math.Min(Math.Min(room, fed), 1 + state.Random.Range(0, 2) + state.Newcomers);
             for (int i = 0; i < arrivals; i += 1) state.Citizens.Add(new Citizen(state.TakeId()));
         }
     }

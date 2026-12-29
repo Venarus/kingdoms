@@ -29,6 +29,12 @@ namespace Kingdoms.Multiplayer
 
         /// <summary>Server: reason why the connection ends.</summary>
         Refused,
+
+        /// <summary>Server: own seat, token and the whole room.</summary>
+        Lobby,
+
+        /// <summary>Client: people and whether the player is ready.</summary>
+        Choose,
     }
 
     /// <summary>One TCP connection. A thread reads complete messages into a queue; sending is direct.</summary>

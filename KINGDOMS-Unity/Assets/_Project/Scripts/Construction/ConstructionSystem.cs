@@ -11,6 +11,9 @@ namespace Kingdoms.Construction
         TooSteep,
         Blocked,
         TooExpensive,
+
+        /// <summary>Too far from the own town or too close to the seat of another ruler.</summary>
+        OutsideTerritory,
     }
 
     /// <summary>Placement rules, building work, upgrades, damage and repairs.</summary>

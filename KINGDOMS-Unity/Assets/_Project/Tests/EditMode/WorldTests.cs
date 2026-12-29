@@ -185,7 +185,7 @@ namespace Kingdoms.Tests.EditMode
             KingdomState kingdom = world.State.Realms[0].Kingdom;
             int people = kingdom.Citizens.Count;
             Assert.AreEqual(RecruitResult.Recruited, world.Recruit(0, "infantry", out Company company));
-            Assert.AreEqual(people - 8, kingdom.Citizens.Count);
+            Assert.AreEqual(people - 12, kingdom.Citizens.Count);
             Assert.AreEqual(488, kingdom.Gold);
             Assert.AreEqual(65, kingdom.Stored(ResourceType.Tools));
             Assert.AreEqual(1, world.CompaniesIn(RegionId.Aurenhold).Count);

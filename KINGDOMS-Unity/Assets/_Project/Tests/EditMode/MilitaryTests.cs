@@ -21,6 +21,12 @@ namespace Kingdoms.Tests.EditMode
             }
 
             public void Damage(int id, double amount) => Health -= amount;
+
+            public bool TryNearest(Point from, double range, int ownerId, out int id)
+            {
+                id = 77;
+                return Health > 0 && from.DistanceTo(new Point(40, 0)) - 4 < range;
+            }
         }
 
         private static readonly Wall Target = new Wall();
@@ -68,7 +74,7 @@ namespace Kingdoms.Tests.EditMode
             battle.OrderMove(company, new Point(30, 20));
             var units = new List<Company> { company };
             Run(battle, units, 10);
-            Assert.AreEqual(22, company.Position.DistanceTo(new Point(0, 0)), 0.5);
+            Assert.AreEqual(company.Definition.Speed * 10, company.Position.DistanceTo(new Point(0, 0)), 0.5);
             Run(battle, units, 10);
             Assert.AreEqual(0, company.Position.DistanceTo(new Point(30, 20)), 1e-6);
             Assert.AreEqual(OrderType.None, company.Order);
@@ -164,7 +170,7 @@ namespace Kingdoms.Tests.EditMode
             company.Morale = 5;
             company.Routing = true;
             Company enemy = Unit(2, 1, "infantry", 0, 12);
-            enemy.Formation = Formation.HoldPosition;
+            enemy.Holding = true;
             var units = new List<Company> { company, enemy };
             Run(battle, units, 10);
             Assert.IsTrue(company.Position.DistanceTo(enemy.Position) > 30);

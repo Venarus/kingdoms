@@ -4,14 +4,23 @@ using Kingdoms.Core;
 
 namespace Kingdoms.Military
 {
-    /// <summary>Movement, combat, morale and rout of all companies. Runs in fixed steps of a fraction of a second.</summary>
+    /// <summary>
+    /// Movement, combat, morale and rout of all companies. Runs in fixed steps of a fraction of a second.
+    /// Damage only comes from blows: a company in reach starts one, and it lands after the swing or the
+    /// flight of the arrows, if the target is still there.
+    /// </summary>
     public sealed class BattleSystem
     {
         public const double SightRange = 28;
         public const double RoutMorale = 15;
         public const double RallyMorale = 45;
 
+        /// <summary>Friends closer than this step aside.</summary>
+        public const double Elbow = 6.5;
+        private const int EventLimit = 256;
+
         private readonly ITerrain terrain;
+        private readonly IBattleGround ground;
         private readonly PathGrid paths;
         private readonly ISiegeTargets buildings;
         private readonly Func<int, int, bool> hostile;
@@ -19,16 +28,30 @@ namespace Kingdoms.Military
         public BattleSystem(ITerrain terrain, PathGrid paths, ISiegeTargets buildings, Func<int, int, bool> hostile)
         {
             this.terrain = terrain;
+            ground = terrain as IBattleGround;
             this.paths = paths;
             this.buildings = buildings;
             this.hostile = hostile;
         }
+
+        /// <summary>For picture and sound only; whoever shows the battle empties the list.</summary>
+        public List<BattleEvent> Events { get; } = new List<BattleEvent>();
+
+        public void Report(BattleEvent item)
+        {
+            if (Events.Count >= EventLimit) Events.RemoveAt(0);
+            Events.Add(item);
+        }
+
+        // ---- orders ------------------------------------------------------------
 
         public void OrderMove(Company company, Point goal, bool attackOnTheWay = false)
         {
             if (company.Routing) return;
             company.Order = attackOnTheWay ? OrderType.AttackMove : OrderType.Move;
             company.TargetId = -1;
+            company.Holding = false;
+            company.AdvanceGoal = goal;
             SetPath(company, goal);
         }
 
@@ -37,6 +60,7 @@ namespace Kingdoms.Military
             if (company.Routing || !hostile(company.OwnerId, target.OwnerId)) return;
             company.Order = OrderType.Attack;
             company.TargetId = target.Id;
+            company.Holding = false;
             company.Rethink = 0;
         }
 
@@ -45,6 +69,7 @@ namespace Kingdoms.Military
             if (company.Routing || !buildings.TryGet(buildingId, out _, out _, out int owner) || !hostile(company.OwnerId, owner)) return;
             company.Order = OrderType.Siege;
             company.TargetId = buildingId;
+            company.Holding = false;
             company.Rethink = 0;
         }
 
@@ -52,6 +77,7 @@ namespace Kingdoms.Military
         {
             company.Order = OrderType.Retreat;
             company.TargetId = -1;
+            company.Holding = false;
             SetPath(company, goal);
         }
 
@@ -60,7 +86,16 @@ namespace Kingdoms.Military
             if (company.Routing) return;
             company.Order = OrderType.None;
             company.TargetId = -1;
+            company.Holding = false;
             company.Path.Clear();
+        }
+
+        /// <summary>Stand here, fight what comes into reach, do not follow it.</summary>
+        public void OrderHold(Company company)
+        {
+            if (company.Routing) return;
+            OrderStop(company);
+            company.Holding = true;
         }
 
         /// <summary>Sends a group to one place, side by side instead of on top of each other.</summary>
@@ -75,17 +110,38 @@ namespace Kingdoms.Military
                 z += company.Position.Z / group.Count;
             }
             double angle = Math.Atan2(goal.X - x, goal.Z - z);
-            const double Gap = 9;
-            int files = Math.Max(1, (int)Math.Ceiling(Math.Sqrt(group.Count * 2)));
-            for (int i = 0; i < group.Count; i += 1)
+            const double Gap = 10;
+            // Front line first, then missiles, engines last. Within a rank everybody keeps the own side.
+            var order = new List<Company>(group);
+            double Side(Company c) => (c.Position.X - x) * Math.Cos(angle) - (c.Position.Z - z) * Math.Sin(angle);
+            order.Sort((a, b) =>
             {
-                double side = (i % files - (Math.Min(files, group.Count) - 1) / 2.0) * Gap;
-                double back = -(i / files) * Gap;
-                OrderMove(group[i], new Point(
-                    goal.X + side * Math.Cos(angle) + back * Math.Sin(angle),
-                    goal.Z - side * Math.Sin(angle) + back * Math.Cos(angle)), attackOnTheWay);
+                int rank = Rank(a).CompareTo(Rank(b));
+                return rank != 0 ? rank : a.Id.CompareTo(b.Id);
+            });
+            int files = Math.Max(1, (int)Math.Ceiling(Math.Sqrt(group.Count * 2.5)));
+            for (int row = 0; row * files < order.Count; row += 1)
+            {
+                List<Company> line = order.GetRange(row * files, Math.Min(files, order.Count - row * files));
+                line.Sort((a, b) =>
+                {
+                    int side = Side(a).CompareTo(Side(b));
+                    return side != 0 ? side : a.Id.CompareTo(b.Id);
+                });
+                for (int i = 0; i < line.Count; i += 1)
+                {
+                    double side = (i - (line.Count - 1) / 2.0) * Gap;
+                    double back = -row * Gap;
+                    OrderMove(line[i], new Point(
+                        goal.X + side * Math.Cos(angle) + back * Math.Sin(angle),
+                        goal.Z - side * Math.Sin(angle) + back * Math.Cos(angle)), attackOnTheWay);
+                }
             }
         }
+
+        private static int Rank(Company company) => company.Definition.Blast > 0 ? 3 : company.Definition.IsRanged ? 2 : company.Definition.Mounted ? 1 : 0;
+
+        // ---- time ----------------------------------------------------------------
 
         public void Step(List<Company> companies, double dt)
         {
@@ -95,16 +151,20 @@ namespace Kingdoms.Military
                 bool fought = company.Fighting;
                 company.Fighting = false;
                 company.Rethink -= dt;
+                company.Cooldown = Math.Max(0, company.Cooldown - dt);
+                Land(companies, company, dt, hits);
                 if (company.Routing)
                 {
                     Flee(companies, company, dt);
                     continue;
                 }
-                if (company.Order == OrderType.Siege) Besiege(company, dt);
-                else Fight(companies, company, dt, hits);
+                if (company.Order == OrderType.Siege) Besiege(company);
+                else Fight(companies, company);
                 if (!company.Fighting) March(company, dt);
                 if (!company.Fighting && !fought) company.Morale = Math.Min(MoraleCap(company), company.Morale + dt * 0.8);
+                else Waver(companies, company, dt);
             }
+            StepAside(companies, dt);
             foreach (Company company in companies)
             {
                 if (hits.TryGetValue(company.Id, out Hit hit)) TakeHit(companies, company, hit);
@@ -118,19 +178,34 @@ namespace Kingdoms.Military
             return 40 + company.Supply * 0.6;
         }
 
-        /// <summary>Damage per second of one company against another, before losses are applied.</summary>
+        /// <summary>Average damage per second of one company against another, before losses are applied.</summary>
         public double DamagePerSecond(Company attacker, Company target)
         {
             FormationEffect own = Formations.Effect(attacker.Formation);
             FormationEffect other = Formations.Effect(target.Formation);
             UnitDefinition unit = attacker.Definition;
-            double defence = target.Definition.Defence * other.Defence * (unit.IsRanged ? other.AgainstArrows : 1);
+            double flank = FlankFactor(attacker, target);
+            // A wall of shields only covers its front.
+            double shelter = flank > 1.4 ? Math.Min(1, other.Defence) : other.Defence;
+            double defence = target.Definition.Defence * shelter * (unit.IsRanged ? other.AgainstArrows : 1);
             double value = attacker.Soldiers * unit.Attack * own.Attack * 10 / (10 + defence);
+            double distance = attacker.Position.DistanceTo(target.Position);
             if (target.Definition.Mounted) value *= unit.AgainstMounted;
+            if (target.Definition.IsRanged) value *= unit.AgainstRanged;
+            if (unit.IsRanged)
+            {
+                value *= target.Definition.ArrowWeakness * (1 - Cover(target.Position));
+                // Bows are of little use against swords.
+                if (distance < 6) value *= 0.35;
+            }
+            else if (unit.Mounted)
+            {
+                value *= 1 - Cover(attacker.Position) * 0.6;
+            }
             double height = terrain.HeightAt(attacker.Position.X, attacker.Position.Z) - terrain.HeightAt(target.Position.X, target.Position.Z);
             value *= 1 + Math.Max(-0.25, Math.Min(0.25, height * 0.06));
             value *= (0.6 + attacker.Morale * 0.004) * (0.7 + attacker.Supply * 0.003);
-            return value * FlankFactor(attacker, target);
+            return value * flank;
         }
 
         /// <summary>1 from the front, 1.25 from the side, 1.6 from behind.</summary>
@@ -141,36 +216,111 @@ namespace Kingdoms.Military
             return angle < 1.05 ? 1 : angle < 2.1 ? 1.25 : 1.6;
         }
 
-        private void Fight(List<Company> companies, Company company, double dt, Dictionary<int, Hit> hits)
+        /// <summary>Bows reach further from a hill.</summary>
+        public double RangeOf(Company company, Company target)
+        {
+            UnitDefinition unit = company.Definition;
+            if (!unit.IsRanged) return unit.Range + 1.5 + (target.Definition.Mounted ? 0.8 : 0);
+            double height = terrain.HeightAt(company.Position.X, company.Position.Z) - terrain.HeightAt(target.Position.X, target.Position.Z);
+            return unit.Range + Math.Max(0, Math.Min(8, height * 1.5));
+        }
+
+        private double Cover(Point place) => ground?.CoverAt(place.X, place.Z) ?? 0;
+
+        // ---- fighting --------------------------------------------------------------
+
+        private void Fight(List<Company> companies, Company company)
         {
             if (company.Order == OrderType.Move || company.Order == OrderType.Retreat) return;
             Company target = ChooseTarget(companies, company);
             if (target == null)
             {
                 if (company.Order == OrderType.Attack) OrderStop(company);
+                else if (company.Order == OrderType.AttackMove && company.Definition.SiegeDamage >= 0.1 && buildings.TryNearest(company.Position, Math.Max(7, company.Definition.Range * 0.9), company.OwnerId, out int wall)) Batter(company, wall);
                 return;
             }
             double distance = company.Position.DistanceTo(target.Position);
-            double reach = Reach(company, target);
+            double reach = RangeOf(company, target);
             if (distance > reach)
             {
-                bool chase = company.Order == OrderType.Attack || (company.Formation != Formation.HoldPosition && !company.Definition.IsRanged);
+                bool chase = !company.Holding && (company.Order == OrderType.Attack || !company.Definition.IsRanged);
                 if (chase) Chase(company, target.Position, reach);
                 return;
             }
             company.Fighting = true;
             company.Path.Clear();
             company.Facing = Math.Atan2(target.Position.X - company.Position.X, target.Position.Z - company.Position.Z);
-            double damage = DamagePerSecond(company, target) * dt;
-            if (company.Definition.ChargeDamage > 0 && company.RunUp > 12)
+            bool charge = company.Definition.ChargeDamage > 0 && company.RunUp > 12 && Cover(company.Position) < 0.2;
+            company.RunUp = 0;
+            if (company.HitIn >= 0 || (company.Cooldown > 0 && !charge)) return;
+
+            UnitDefinition unit = company.Definition;
+            double flank = FlankFactor(company, target);
+            double power = DamagePerSecond(company, target) * unit.Interval;
+            if (charge)
             {
                 // Spears stop a charge from the front.
-                bool stopped = target.Definition.AgainstMounted > 1.5 && FlankFactor(company, target) < 1.1;
-                damage += company.Soldiers * company.Definition.ChargeDamage * Formations.Effect(company.Formation).Charge * (stopped ? 0.2 : 1);
+                bool stopped = target.Definition.AgainstMounted > 1.5 && flank < 1.1;
+                power += company.Soldiers * unit.ChargeDamage * Formations.Effect(company.Formation).Charge * (stopped ? 0.15 : 1);
             }
-            company.RunUp = 0;
+            Strike(company, target.Id, false, power, flank, target.Position, distance);
+        }
+
+        private void Strike(Company company, int target, bool onBuilding, double power, double flank, Point place, double distance)
+        {
+            UnitDefinition unit = company.Definition;
+            company.Cooldown = unit.Interval;
+            company.Strikes += 1;
+            company.HitIn = unit.Windup + (unit.IsRanged ? distance / unit.MissileSpeed : 0);
+            company.HitTarget = target;
+            company.HitsBuilding = onBuilding;
+            company.HitPower = power;
+            company.HitFlank = flank;
+            company.HitPoint = place;
+            Report(new BattleEvent(BattleEventType.Strike, company.Id, target, onBuilding, 0, place));
+        }
+
+        /// <summary>Lets a started blow arrive.</summary>
+        private void Land(List<Company> companies, Company company, double dt, Dictionary<int, Hit> hits)
+        {
+            if (company.HitIn < 0) return;
+            company.HitIn -= dt;
+            if (company.HitIn > 0) return;
+            company.HitIn = -1;
+            UnitDefinition unit = company.Definition;
+            if (company.HitsBuilding)
+            {
+                if (!buildings.TryGet(company.HitTarget, out Point wall, out _, out int owner) || !hostile(company.OwnerId, owner)) return;
+                buildings.Damage(company.HitTarget, company.HitPower);
+                Report(new BattleEvent(BattleEventType.Hit, company.Id, company.HitTarget, true, company.HitPower, wall));
+                return;
+            }
+            // Running or routing men strike nobody.
+            if (!unit.IsRanged && company.Routing) return;
+            if (unit.Blast > 0)
+            {
+                foreach (Company other in companies)
+                {
+                    double from = other.Position.DistanceTo(company.HitPoint);
+                    if (from > unit.Blast || other.Soldiers <= 0 || !hostile(company.OwnerId, other.OwnerId)) continue;
+                    Add(hits, company, other, company.HitPower * (1 - from / unit.Blast * 0.6), 1);
+                }
+                return;
+            }
+            Company target = companies.Find(c => c.Id == company.HitTarget);
+            if (target == null || target.Soldiers <= 0) return;
+            double power = company.HitPower;
+            // Whoever has moved on is missed by most arrows, and by every sword.
+            if (unit.IsRanged) power *= Math.Max(0.15, 1 - target.Position.DistanceTo(company.HitPoint) / 11);
+            else if (company.Position.DistanceTo(target.Position) > RangeOf(company, target) + 2.5) return;
+            Add(hits, company, target, power, company.HitFlank);
+        }
+
+        private void Add(Dictionary<int, Hit> hits, Company from, Company target, double damage, double flank)
+        {
             hits.TryGetValue(target.Id, out Hit hit);
-            hits[target.Id] = new Hit(hit.Damage + damage, Math.Max(hit.Flank, FlankFactor(company, target)));
+            hits[target.Id] = new Hit(hit.Damage + damage, Math.Max(hit.Flank, flank));
+            Report(new BattleEvent(BattleEventType.Hit, from.Id, target.Id, false, damage, target.Position));
         }
 
         private Company ChooseTarget(List<Company> companies, Company company)
@@ -180,12 +330,16 @@ namespace Kingdoms.Military
                 Company ordered = companies.Find(c => c.Id == company.TargetId);
                 return ordered != null && ordered.Soldiers > 0 ? ordered : null;
             }
+            UnitDefinition unit = company.Definition;
             Company best = null;
-            double nearest = company.Definition.IsRanged ? company.Definition.Range : SightRange;
+            double nearest = unit.IsRanged ? unit.Range + 8 : company.Holding ? unit.Range + 2.5 : SightRange;
             foreach (Company other in companies)
             {
                 if (other.Soldiers <= 0 || !hostile(company.OwnerId, other.OwnerId)) continue;
-                double distance = company.Position.DistanceTo(other.Position) * (other.Routing ? 1.5 : 1);
+                double real = company.Position.DistanceTo(other.Position);
+                if (unit.IsRanged && (real > RangeOf(company, other) || real < unit.MinRange)) continue;
+                // Rams are no danger, and who runs is no enemy.
+                double distance = real * (other.Routing ? 1.5 : 1) * (unit.SiegeDamage > 1 && unit.Blast <= 0 ? 4 : 1);
                 if (distance >= nearest) continue;
                 nearest = distance;
                 best = other;
@@ -193,12 +347,7 @@ namespace Kingdoms.Military
             return best;
         }
 
-        private static double Reach(Company company, Company target)
-        {
-            return company.Definition.Range + (company.Definition.IsRanged ? 0 : 1.5) + (target.Definition.Mounted ? 0.8 : 0);
-        }
-
-        private void Besiege(Company company, double dt)
+        private void Besiege(Company company)
         {
             if (!buildings.TryGet(company.TargetId, out Point position, out double radius, out int owner) || !hostile(company.OwnerId, owner))
             {
@@ -206,16 +355,23 @@ namespace Kingdoms.Military
                 return;
             }
             double reach = radius + Math.Max(3, company.Definition.Range);
-            if (company.Position.DistanceTo(position) > reach)
-            {
-                Chase(company, position, reach);
-                return;
-            }
+            if (company.Position.DistanceTo(position) > reach) Chase(company, position, reach);
+            else Batter(company, company.TargetId);
+        }
+
+        private void Batter(Company company, int building)
+        {
+            if (!buildings.TryGet(building, out Point position, out _, out _)) return;
             company.Fighting = true;
             company.Path.Clear();
+            company.RunUp = 0;
             company.Facing = Math.Atan2(position.X - company.Position.X, position.Z - company.Position.Z);
-            buildings.Damage(company.TargetId, company.Soldiers * company.Definition.SiegeDamage * dt);
+            if (company.HitIn >= 0 || company.Cooldown > 0) return;
+            double power = company.Soldiers * company.Definition.SiegeDamage * company.Definition.Interval;
+            Strike(company, building, true, power, 1, position, company.Position.DistanceTo(position));
         }
+
+        // ---- movement ------------------------------------------------------------------
 
         private void Chase(Company company, Point goal, double reach)
         {
@@ -238,6 +394,14 @@ namespace Kingdoms.Military
         {
             if (company.Path.Count == 0)
             {
+                // The fight on the way is over: go on.
+                if (company.Order == OrderType.AttackMove && company.Position.DistanceTo(company.AdvanceGoal) > 4 && company.Rethink <= 0)
+                {
+                    company.Rethink = 1;
+                    SetPath(company, company.AdvanceGoal);
+                    if (company.Path.Count > 0) return;
+                }
+                if (company.Order == OrderType.AttackMove && company.Rethink > 0) return;
                 if (company.Order == OrderType.Move || company.Order == OrderType.AttackMove || company.Order == OrderType.Retreat) company.Order = OrderType.None;
                 return;
             }
@@ -247,6 +411,7 @@ namespace Kingdoms.Military
             double dz = distance > 0 ? (next.Z - company.Position.Z) / distance : 0;
             double climb = terrain.HeightAt(company.Position.X + dx, company.Position.Z + dz) - terrain.HeightAt(company.Position.X, company.Position.Z);
             double pace = company.Definition.Speed * Formations.Effect(company.Formation).Speed * (company.Routing || company.Order == OrderType.Retreat ? 1.25 : 1);
+            if (ground != null) pace *= ground.PaceAt(company.Position.X, company.Position.Z);
             double step = pace / (1 + Math.Max(0, climb) * 1.6) * dt;
             if (step >= distance)
             {
@@ -266,6 +431,59 @@ namespace Kingdoms.Military
             company.RunUp += Math.Min(step, distance);
         }
 
+        // Friends do not stand in each other. Whoever fights or holds keeps the place.
+        private void StepAside(List<Company> companies, double dt)
+        {
+            for (int i = 0; i < companies.Count; i += 1)
+            {
+                for (int k = i + 1; k < companies.Count; k += 1)
+                {
+                    Company a = companies[i];
+                    Company b = companies[k];
+                    if (hostile(a.OwnerId, b.OwnerId)) continue;
+                    double dx = b.Position.X - a.Position.X;
+                    double dz = b.Position.Z - a.Position.Z;
+                    double square = dx * dx + dz * dz;
+                    if (square >= Elbow * Elbow) continue;
+                    double distance = Math.Sqrt(square);
+                    // Exactly on top of each other: the ids decide who goes where.
+                    if (distance < 0.01)
+                    {
+                        dx = Math.Cos(b.Id);
+                        dz = Math.Sin(b.Id);
+                        distance = 1;
+                    }
+                    double push = Math.Min(2.2 * dt, (Elbow - Math.Min(distance, Elbow)) / 2);
+                    if (!a.Fighting && !a.Holding) Shift(a, -dx / distance * push, -dz / distance * push);
+                    if (!b.Fighting && !b.Holding) Shift(b, dx / distance * push, dz / distance * push);
+                }
+            }
+        }
+
+        private void Shift(Company company, double dx, double dz)
+        {
+            var place = new Point(company.Position.X + dx, company.Position.Z + dz);
+            if (paths.IsWalkable(place)) company.Position = place;
+        }
+
+        // ---- courage ---------------------------------------------------------------------
+
+        // Friends beside a company steady it, too many enemies around it wear it down.
+        private void Waver(List<Company> companies, Company company, double dt)
+        {
+            int friends = 0;
+            int enemies = 0;
+            foreach (Company other in companies)
+            {
+                if (other == company || other.Routing || other.Position.DistanceTo(company.Position) > 20) continue;
+                if (hostile(company.OwnerId, other.OwnerId)) enemies += 1;
+                else friends += 1;
+            }
+            int surplus = enemies - friends - 1;
+            if (surplus > 0) company.Morale -= dt * Math.Min(3, surplus) * 0.9;
+            else if (friends > enemies) company.Morale = Math.Min(MoraleCap(company), company.Morale + dt * 0.5);
+        }
+
         private void TakeHit(List<Company> companies, Company company, Hit hit)
         {
             int before = company.Soldiers;
@@ -279,11 +497,19 @@ namespace Kingdoms.Military
             company.Morale -= lost * 75 * hit.Flank + hit.Damage * 0.05;
             if (company.Routing || company.Morale > RoutMorale || company.Soldiers <= 0) return;
             company.Routing = true;
+            company.Holding = false;
             company.Path.Clear();
+            Report(new BattleEvent(BattleEventType.Rout, company.Id, -1, false, 0, company.Position));
             foreach (Company friend in companies)
             {
                 if (friend != company && friend.OwnerId == company.OwnerId && friend.Position.DistanceTo(company.Position) < 30) friend.Morale -= 8;
             }
+        }
+
+        /// <summary>Damage from outside the battle, such as arrows of a tower.</summary>
+        public void Shoot(List<Company> companies, Company target, double damage)
+        {
+            TakeHit(companies, target, new Hit(damage * target.Definition.ArrowWeakness * (1 - Cover(target.Position)), 1));
         }
 
         private void Flee(List<Company> companies, Company company, double dt)
