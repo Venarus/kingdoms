@@ -45,7 +45,7 @@ namespace Kingdoms.Game
             CancelPlacing();
             Placing = buildingId;
             GameSession session = GameSession.Instance;
-            GameObject prefab = session.Library.Prefab(session.Catalog.Get(buildingId).AssetId);
+            GameObject prefab = session.Library.Prefab(session.Library.Regional(session.Catalog.Get(buildingId).AssetId, session.Region));
             ghost = prefab != null ? Instantiate(prefab) : GameObject.CreatePrimitive(PrimitiveType.Cube);
             ghost.name = "Ghost";
             foreach (Collider item in ghost.GetComponentsInChildren<Collider>()) Destroy(item);

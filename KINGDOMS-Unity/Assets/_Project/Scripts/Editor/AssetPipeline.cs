@@ -129,7 +129,7 @@ namespace Kingdoms.Editor
                 material.SetFloat("_Wind", Wind(entry.name));
                 if (entry.mask) material.EnableKeyword("_ALPHATEST_ON");
                 else material.DisableKeyword("_ALPHATEST_ON");
-                bool ground = entry.name == "M_Terrain_Milestone" || entry.name == "M_GrassFar";
+                bool ground = entry.name == "M_Terrain_Milestone" || entry.name == "M_GrassFar" || entry.name == "M_Ground";
                 material.SetFloat("_Detail", ground ? 1 : 0);
                 if (ground)
                 {
@@ -152,7 +152,9 @@ namespace Kingdoms.Editor
             switch (material)
             {
                 case "M_LeavesOak":
+                case "M_LeavesGold":
                 case "M_LeavesBirch": return 0.1f;
+                case "M_NeedlesSnow":
                 case "M_NeedlesPine": return 0.07f;
                 case "M_Grass": return 0.09f;
                 case "M_Wheat": return 0.12f;
@@ -204,6 +206,8 @@ namespace Kingdoms.Editor
             }
             library.heights = AssetDatabase.LoadAssetAtPath<TextAsset>(Imported + "layout/milestone_heights.json");
             library.water = materials["M_Water"];
+            library.ground = materials["M_Ground"];
+            library.lava = materials["M_Lava"];
             library.ghost = AssetDatabase.LoadAssetAtPath<Material>(MaterialFolder + "M_Ghost.mat");
             EditorUtility.SetDirty(library);
             return library;

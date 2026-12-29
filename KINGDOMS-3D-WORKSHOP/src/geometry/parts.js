@@ -115,13 +115,20 @@ export function beam(b, material, from, to, width, depth, { facing = [0, 0, 1], 
 
 // ---- openings -----------------------------------------------------------
 // Opening: { x: centre, y: sill, w, h: total height, arch: null|'round'|'pointed'|'segment' }
-const RISE = { round: 0.5, pointed: Math.sqrt(3) / 2, segment: 0.18 };
+const RISE = { round: 0.5, pointed: Math.sqrt(3) / 2, segment: 0.18, chamfer: 0.26 };
 
 export const archRise = (o) => (o.arch ? RISE[o.arch] * o.w : 0);
 
 // Point on the arch from the right springing (t = 0) to the left one (t = 1).
 export function archPoint(o, t, offset = 0) {
   const spring = o.y + o.h - archRise(o);
+  if (o.arch === 'chamfer') {
+    const corners = [[1, 0], [0.48, 1], [-0.48, 1], [-1, 0]];
+    const at = Math.min(Math.floor(t * 3), 2);
+    const k = t * 3 - at;
+    const mixed = (axis) => corners[at][axis] * (1 - k) + corners[at + 1][axis] * k;
+    return [o.x + mixed(0) * (o.w / 2 + offset), spring + mixed(1) * (archRise(o) + offset)];
+  }
   if (o.arch === 'pointed') {
     const radius = o.w + offset;
     const top = Math.acos(o.w / 2 / radius);
@@ -143,7 +150,7 @@ export function archPoint(o, t, offset = 0) {
   return [o.x + Math.cos(angle) * (o.w / 2 + offset), spring + Math.sin(angle) * (o.w / 2 + offset)];
 }
 
-const archSegments = (b) => (b.lod === 0 ? 10 : b.lod === 1 ? 6 : 4);
+const archSegments = (b, o) => (o.arch === 'chamfer' ? 3 : b.lod === 0 ? 10 : b.lod === 1 ? 6 : 4);
 
 export function openingPath(b, o, grow = 0) {
   const left = o.x - o.w / 2 - grow;
@@ -151,7 +158,7 @@ export function openingPath(b, o, grow = 0) {
   const bottom = o.y - grow;
   if (!o.arch) return [[left, bottom], [right, bottom], [right, o.y + o.h + grow], [left, o.y + o.h + grow]];
   const path = [[left, bottom], [right, bottom]];
-  const n = archSegments(b);
+  const n = archSegments(b, o);
   for (let i = 0; i <= n; i += 1) path.push(archPoint(o, i / n, grow));
   return path;
 }
@@ -233,7 +240,7 @@ function openingFrame(b, o, z, bar) {
     box(b, 'M_Timber', [bar, spring, bar], [o.x + side * (o.w / 2 - bar / 2), o.y + spring / 2, z], { skip: ['-z', '-y'] });
   }
   if (o.arch) {
-    const n = archSegments(b);
+    const n = archSegments(b, o);
     for (let i = 0; i < n; i += 1) {
       const p = archPoint(o, i / n, -bar / 2);
       const q = archPoint(o, (i + 1) / n, -bar / 2);
@@ -245,7 +252,7 @@ function openingFrame(b, o, z, bar) {
 }
 
 // style: 'stone' (jambs + arch stones), 'timber' (plain frame), shutters optional.
-export function windowUnit(b, o, { z = 0, reveal = 0.18, style = 'timber', shutters = false, lit = false, panes = [2, 3] } = {}) {
+export function windowUnit(b, o, { z = 0, reveal = 0.18, style = 'timber', shutters = false, shutterTint = null, lit = false, panes = [2, 3] } = {}) {
   const back = z - reveal;
   polygonFace(b, lit ? 'M_WarmLight' : 'M_Glass', openingPath(b, o), back, shade(1));
   if (b.lod >= 2) return;
@@ -270,7 +277,7 @@ export function windowUnit(b, o, { z = 0, reveal = 0.18, style = 'timber', shutt
     if (o.arch) voussoirs(b, o, { z });
     else box(b, 'M_AUR_StoneBlock', [o.w + 0.56, 0.24, 0.14], [o.x, o.y + o.h + 0.12, z + 0.03], { grain: 'x', skip: ['-z'] });
     box(b, 'M_AUR_StoneBlock', [o.w + 0.5, 0.13, 0.26], [o.x, o.y - 0.065, z + 0.06], { grain: 'x', skip: ['-z'] });
-  } else {
+  } else if (style !== 'elven') {
     box(b, 'M_Timber', [o.w + 0.26, 0.08, 0.2], [o.x, o.y - 0.04, z + 0.05], { grain: 'x', skip: ['-z'] });
     box(b, 'M_Timber', [o.w + 0.22, 0.12, 0.09], [o.x, o.y + o.h + 0.06, z + 0.02], { grain: 'x', skip: ['-z'] });
   }
@@ -278,7 +285,7 @@ export function windowUnit(b, o, { z = 0, reveal = 0.18, style = 'timber', shutt
     for (const side of [-1, 1]) {
       const leaf = o.w / 2;
       b.at({ x: o.x + side * (o.w / 2 + 0.02), y: o.y, z: z + 0.05, ry: side * -b.rng.range(0.1, 0.42) }, () => {
-        box(b, 'M_Planks', [leaf, o.h, 0.045], [side * leaf / 2, o.h / 2, 0], { bevel: 0.008, tint: vary(b, 0.72, 0.1) });
+        box(b, 'M_Planks', [leaf, o.h, 0.045], [side * leaf / 2, o.h / 2, 0], { bevel: 0.008, tint: shutterTint ?? vary(b, 0.72, 0.1) });
         if (b.lod === 0) {
           for (const f of [0.2, 0.8]) {
             box(b, 'M_Timber', [leaf * 0.92, 0.09, 0.03], [side * leaf / 2, o.h * f, 0.035], { grain: 'x', bevel: 0.005, skip: ['-z'] });

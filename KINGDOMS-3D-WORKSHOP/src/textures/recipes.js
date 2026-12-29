@@ -260,12 +260,12 @@ const soil = (u, v) => {
   return { c: color, h: furrow * 0.55 + broad * 0.25 + grain * 0.25, r: 0.96, m: 0 };
 };
 
-const stoneBlock = (u, v) => {
+const stoneBlock = (dark, light) => (u, v) => {
   const broad = fbm(u, v, 4, 4, 5, 1201);
   const grain = fbm(u, v, 40, 40, 4, 1202);
   const tool = valueNoise(u + v * 0.35, v, 60, 5, 1203);
   const pit = smooth(0.68, 0.8, fbm(u, v, 26, 26, 3, 1204));
-  const color = scaleColor(mixColor([0.59, 0.52, 0.41], [0.8, 0.73, 0.6], broad * 0.7 + grain * 0.3), 0.86 + grain * 0.26 - pit * 0.2);
+  const color = scaleColor(mixColor(dark, light, broad * 0.7 + grain * 0.3), 0.86 + grain * 0.26 - pit * 0.2);
   return { c: color, h: 0.5 + broad * 0.2 + tool * 0.14 + grain * 0.16 - pit * 0.3, r: 0.88 + grain * 0.1, m: 0 };
 };
 
@@ -299,6 +299,138 @@ const banner = (u, v) => {
   const cloth = scaleColor([0.47, 0.055, 0.06], 0.72 + dirt * 0.5 + weave * 0.08);
   const thread = scaleColor([0.86, 0.62, 0.22], 0.76 + dirt * 0.35 + weave * 0.1);
   return { c: mixColor(cloth, thread, gold), h: weave * 0.35 + gold * 0.4, r: mix(0.92, 0.62, gold), m: gold * 0.3 };
+};
+
+// ---- the other peoples -----------------------------------------------------
+// Cloth with a sign: mark(x, y) gives 0..1 inside the figure; x -0.5..0.5, y 0..2 upwards.
+function heraldry({ field, thread, seed, mark }) {
+  return (u, v) => {
+    const weave = 0.5 + 0.25 * (Math.sin(u * 700) + Math.sin(v * 1400));
+    const dirt = fbm(u, v, 3, 5, 4, seed);
+    const border = Math.min(u, 1 - u, v * 2, (1 - v) * 2);
+    const sign = border > 0.045 && border < 0.085 ? 1 : clamp(mark(u - 0.5, v * 2));
+    const cloth = scaleColor(field, 0.72 + dirt * 0.5 + weave * 0.08);
+    const gilt = scaleColor(thread, 0.76 + dirt * 0.35 + weave * 0.1);
+    return { c: mixColor(cloth, gilt, sign), h: weave * 0.35 + sign * 0.4, r: mix(0.92, 0.68, sign), m: sign * 0.25 };
+  };
+}
+
+const inBar = (x, y, x0, y0, x1, y1, half) => {
+  const dx = x1 - x0;
+  const dy = y1 - y0;
+  const t = clamp(((x - x0) * dx + (y - y0) * dy) / (dx * dx + dy * dy));
+  return Math.hypot(x - x0 - dx * t, y - y0 - dy * t) < half ? 1 : 0;
+};
+
+// Varkhen: three snow peaks under the north star.
+const peaks = (x, y) => {
+  const peak = (cx, top, half) => (y > 0.5 && y < top - (Math.abs(x - cx) / half) * (top - 0.5) ? 1 : 0);
+  const cut = y < 0.86 + 0.05 * Math.cos(x * 60) && y > 0.56 ? 0 : 1;
+  const mountains = Math.max(peak(0, 1.28, 0.3), peak(-0.2, 1.02, 0.18), peak(0.2, 1.02, 0.18)) * cut;
+  const sx = Math.abs(x);
+  const sy = Math.abs(y - 1.56);
+  const star = sx ** 0.55 + sy ** 0.55 < 0.17 ** 0.55 ? 1 : 0;
+  return Math.max(mountains, star);
+};
+
+// Thalmor: a trident over waves.
+const trident = (x, y) => {
+  let mark = inBar(x, y, 0, 0.62, 0, 1.62, 0.022);
+  for (const side of [-1, 1]) {
+    mark = Math.max(mark, inBar(x, y, side * 0.2, 1.32, side * 0.2, 1.58, 0.022));
+    mark = Math.max(mark, inBar(x, y, side * 0.2, 1.62, side * 0.17, 1.5, 0.034));
+  }
+  const bow = Math.hypot(x, y - 1.32);
+  if (y < 1.33 && Math.abs(bow - 0.2) < 0.022) mark = 1;
+  if (inBar(x, y, 0, 1.7, 0, 1.6, 0.036)) mark = 1;
+  for (const base of [0.3, 0.44]) if (Math.abs(y - base - 0.035 * Math.sin(x * 34)) < 0.02 && Math.abs(x) < 0.34) mark = 1;
+  return mark;
+};
+
+// Eldraeth: a single leaf with its veins open.
+const leafSign = (x, y) => {
+  const t = clamp((y - 0.5) / 1.1);
+  if (y < 0.3 || y > 1.6) return 0;
+  if (y < 0.5) return Math.abs(x - (0.5 - y) * 0.25) < 0.016 ? 1 : 0;
+  const half = 0.27 * Math.sin(Math.PI * t ** 0.8) ** 0.85;
+  if (Math.abs(x) > half) return 0;
+  if (Math.abs(x) < 0.012) return 0;
+  const vein = ((y - Math.abs(x) * 0.9) * 7.5) % 1;
+  return vein < 0.13 && Math.abs(x) < half * 0.86 ? 0 : 1;
+};
+
+// Drakhmar: hammer over an anvil, sparks above.
+const hammer = (x, y) => {
+  let mark = inBar(x, y, 0, 0.98, 0, 1.42, 0.028);
+  if (Math.abs(x) < 0.2 && Math.abs(y - 1.42) < 0.085 && Math.abs(x) + Math.abs(y - 1.42) * 0.8 < 0.235) mark = 1;
+  const anvil = y > 0.42 && y < 0.9;
+  const waist = y > 0.74 ? 0.27 - (y < 0.8 ? 0.06 : 0) : y > 0.52 ? 0.1 + Math.abs(y - 0.63) * 0.55 : 0.21;
+  if (anvil && Math.abs(x) < waist) mark = 1;
+  for (const [sx, sy] of [[-0.24, 1.62], [0, 1.7], [0.24, 1.62]]) if (Math.abs(x - sx) + Math.abs(y - sy) < 0.045) mark = 1;
+  return mark;
+};
+
+// Whitewash over uneven stone: the courses show through as soft bumps.
+const limewash = (u, v) => {
+  const cell = worley(u + (fbm(u, v, 7, 7, 3, 1701) - 0.5) * 0.05, v, 6, 9, 1702, 0.8);
+  const body = smooth(0.02, 0.34, cell.border);
+  const broad = fbm(u, v, 4, 4, 5, 1703);
+  const fine = fbm(u, v, 90, 90, 3, 1704);
+  const salt = smooth(0.6, 0.78, fbm(u, v, 5, 9, 5, 1705));
+  let color = mixColor([0.8, 0.79, 0.75], [0.93, 0.925, 0.9], broad * 0.6 + body * 0.4);
+  color = mixColor(color, [0.66, 0.65, 0.6], salt * 0.4);
+  return { c: scaleColor(color, 0.93 + fine * 0.1), h: body * 0.5 + broad * 0.2 + fine * 0.1, r: 0.9, m: 0 };
+};
+
+const paleWood = (u, v) => {
+  const { rings, fibre, crack } = woodGrain(u, v, 1801, 0.6);
+  const flow = 0.5 + 0.5 * Math.sin((u + (fbm(u, v, 3, 2, 3, 1804) - 0.5) * 0.34) * Math.PI * 2 * 9);
+  let color = mixColor([0.47, 0.37, 0.25], [0.74, 0.63, 0.46], rings * 0.45 + flow * 0.35 + fibre * 0.2);
+  color = scaleColor(color, 1 - crack * 0.25);
+  return { c: color, h: 0.5 + flow * 0.22 + rings * 0.16 - crack * 0.3, r: 0.62 + fibre * 0.18, m: 0 };
+};
+
+const logs = (u, v) => {
+  const { rings, fibre, crack } = woodGrain(u, v, 1901);
+  const age = fbm(u, v, 4, 3, 4, 1904);
+  let color = mixColor([0.2, 0.145, 0.1], [0.44, 0.335, 0.235], rings * 0.6 + fibre * 0.35);
+  color = mixColor(color, [0.38, 0.36, 0.33], age * 0.4);
+  return { c: scaleColor(color, (0.85 + age * 0.3) * (1 - crack * 0.6)), h: 0.55 + rings * 0.25 + fibre * 0.15 - crack * 0.6, r: 0.86, m: 0 };
+};
+
+const driftwood = (u, v) => {
+  const base = planks(u, v);
+  const grey = (base.c[0] + base.c[1] + base.c[2]) / 3;
+  const salt = fbm(u, v, 5, 9, 4, 2001);
+  const color = mixColor(base.c, [grey * 1.55 + 0.05, grey * 1.55 + 0.045, grey * 1.45 + 0.04], 0.72);
+  return { ...base, c: scaleColor(color, 0.86 + salt * 0.32), m: 0, r: 0.9 };
+};
+
+// Riveted copper sheets with verdigris in the seams, 4 x 4 plates per repeat.
+const metalPlates = (u, v) => {
+  const x = (u * 4) % 1;
+  const y = (v * 4) % 1;
+  const id = hash2(Math.floor(u * 4) % 4, Math.floor(v * 4) % 4, 2101);
+  const edge = Math.min(x, 1 - x, y, 1 - y);
+  const grain = fbm(u, v, 34, 34, 4, 2102);
+  const patina = clamp(smooth(0.42, 0.72, fbm(u, v, 6, 6, 5, 2103)) * 0.75 + (1 - smooth(0.01, 0.12, edge)) * 0.45);
+  const rivet = Math.hypot(((x * 4) % 1) - 0.5, (Math.min(y, 1 - y) - 0.08) * 4) < 0.13 && edge > 0.04 ? 1 : 0;
+  let color = scaleColor([0.42, 0.25, 0.16], 0.72 + id * 0.35 + grain * 0.4);
+  color = mixColor(color, scaleColor([0.27, 0.42, 0.36], 0.75 + grain * 0.5), patina * 0.62);
+  return {
+    c: scaleColor(color, mix(0.4, 1, smooth(0, 0.03, edge))),
+    h: smooth(0, 0.05, edge) * 0.5 + rivet * 0.4 + grain * 0.12,
+    r: mix(0.46, 0.85, patina),
+    m: mix(0.85, 0.25, patina),
+  };
+};
+
+const ground = (u, v) => {
+  const broad = fbm(u, v, 4, 4, 5, 2201);
+  const patch = fbm(u, v, 15, 15, 4, 2202);
+  const fine = fbm(u, v, 160, 160, 3, 2203);
+  const value = clamp(0.79 + broad * 0.15 + (patch - 0.5) * 0.14 + (fine - 0.5) * 0.2);
+  return { c: [value, value, value * 0.985], h: 0.4 + fine * 0.35 + patch * 0.15, r: 0.95, m: 0 };
 };
 
 // Neutral weave, hide and mail for clothing; the vertex colour of the model dyes them.
@@ -366,7 +498,7 @@ export const RECIPES = {
       cells: 9,
     }),
   },
-  AUR_StoneBlock: { size: 512, depth: 5, sample: stoneBlock },
+  AUR_StoneBlock: { size: 512, depth: 5, sample: stoneBlock([0.59, 0.52, 0.41], [0.8, 0.73, 0.6]) },
   AUR_Plaster: { size: 1024, depth: 4, sample: plaster },
   AUR_RoofTile: {
     size: 1024,
@@ -386,6 +518,92 @@ export const RECIPES = {
       moss: 0.22,
     }),
   },
+  VAR_Granite: {
+    size: 1024,
+    depth: 10,
+    sample: rubble({
+      palette: [[0.4, 0.41, 0.43], [0.47, 0.48, 0.5], [0.34, 0.35, 0.38], [0.43, 0.42, 0.42], [0.51, 0.51, 0.52]],
+      mortar: [0.25, 0.25, 0.25],
+      seed: 2301,
+      cells: 6,
+    }),
+  },
+  VAR_Block: { size: 512, depth: 5, sample: stoneBlock([0.35, 0.36, 0.38], [0.56, 0.57, 0.59]) },
+  VAR_Shingle: {
+    size: 1024,
+    depth: 9,
+    sample: roofTiles({
+      palette: [[0.3, 0.25, 0.21], [0.36, 0.31, 0.27], [0.25, 0.21, 0.185], [0.4, 0.36, 0.32]],
+      seed: 2331,
+      rounded: 0.05,
+      moss: 0.3,
+    }),
+  },
+  VAR_Log: { size: 512, depth: 6, sample: logs },
+  VAR_Banner: { size: 512, height: 1024, depth: 2, sample: heraldry({ field: [0.12, 0.2, 0.33], thread: [0.8, 0.82, 0.84], seed: 2341, mark: peaks }) },
+  THA_Stone: {
+    size: 1024,
+    depth: 8,
+    sample: rubble({
+      palette: [[0.74, 0.7, 0.62], [0.81, 0.77, 0.69], [0.66, 0.63, 0.57], [0.77, 0.71, 0.6]],
+      mortar: [0.6, 0.57, 0.51],
+      seed: 2401,
+      cells: 7,
+    }),
+  },
+  THA_Block: { size: 512, depth: 5, sample: stoneBlock([0.68, 0.64, 0.56], [0.88, 0.85, 0.77]) },
+  THA_Limewash: { size: 1024, depth: 5, sample: limewash },
+  THA_Tile: {
+    size: 1024,
+    depth: 9,
+    sample: roofTiles({
+      palette: [[0.16, 0.38, 0.42], [0.2, 0.45, 0.48], [0.13, 0.32, 0.38], [0.26, 0.48, 0.47], [0.18, 0.36, 0.44]],
+      seed: 2431,
+      rounded: 0.4,
+      moss: 0.12,
+    }),
+  },
+  THA_Planks: { size: 1024, depth: 6, sample: driftwood },
+  THA_Banner: { size: 512, height: 1024, depth: 2, sample: heraldry({ field: [0.04, 0.33, 0.37], thread: [0.88, 0.84, 0.68], seed: 2441, mark: trident }) },
+  ELD_Wood: { size: 1024, depth: 4, sample: paleWood },
+  ELD_Leaf: {
+    size: 1024,
+    depth: 8,
+    sample: roofTiles({
+      palette: [[0.3, 0.36, 0.17], [0.38, 0.42, 0.2], [0.24, 0.31, 0.16], [0.47, 0.43, 0.2], [0.33, 0.4, 0.22]],
+      seed: 2531,
+      rounded: 0.62,
+      moss: 0.4,
+    }),
+  },
+  ELD_Stone: {
+    size: 1024,
+    depth: 8,
+    sample: rubble({
+      palette: [[0.6, 0.62, 0.54], [0.68, 0.69, 0.61], [0.53, 0.56, 0.47], [0.63, 0.61, 0.53]],
+      mortar: [0.34, 0.39, 0.24],
+      seed: 2501,
+      cells: 8,
+    }),
+  },
+  ELD_Banner: { size: 512, height: 1024, depth: 2, sample: heraldry({ field: [0.11, 0.27, 0.12], thread: [0.82, 0.76, 0.42], seed: 2541, mark: leafSign }) },
+  DRA_Basalt: {
+    size: 1024,
+    depth: 9,
+    sample: ashlar({
+      palette: [[0.24, 0.235, 0.24], [0.29, 0.28, 0.28], [0.21, 0.205, 0.215], [0.27, 0.25, 0.245]],
+      mortar: [0.12, 0.115, 0.115],
+      seed: 2601,
+      rows: 6,
+      min: 3,
+      max: 4,
+      joint: 0.004,
+    }),
+  },
+  DRA_Block: { size: 512, depth: 4, sample: stoneBlock([0.3, 0.28, 0.27], [0.45, 0.42, 0.4]) },
+  DRA_Metal: { size: 1024, depth: 5, sample: metalPlates },
+  DRA_Banner: { size: 512, height: 1024, depth: 2, sample: heraldry({ field: [0.33, 0.13, 0.045], thread: [0.86, 0.6, 0.24], seed: 2641, mark: hammer }) },
+  Ground: { size: 1024, depth: 2, sample: ground },
   Cloth: { size: 512, depth: 2.5, sample: cloth },
   Leather: { size: 512, depth: 3, sample: leather },
   Mail: { size: 256, depth: 6, sample: mail },

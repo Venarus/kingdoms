@@ -1,4 +1,5 @@
 using Kingdoms.Game;
+using Kingdoms.World;
 using UnityEngine;
 using UnityEngine.UIElements;
 
@@ -39,7 +40,8 @@ namespace Kingdoms.UI
                 Ui.Button("Continue", hud.ToggleMenu),
                 Ui.Button("Save campaign", Save),
                 load,
-                Ui.Button("New campaign", StartNew),
+                Ui.Text("New campaign as ruler of", "section"),
+                Ui.Box("wrap", Realm(RegionId.Aurenhold), Realm(RegionId.Varkhen), Realm(RegionId.Thalmor), Realm(RegionId.Eldraeth), Realm(RegionId.Drakhmar)),
                 Ui.Text("Play with others", "section"),
                 name = new TextField("Your name") { value = PlayerPrefs.GetString("player-name", "Ruler"), maxLength = 24 },
                 address = new TextField("Address of the host") { value = PlayerPrefs.GetString("match-address", "127.0.0.1"), maxLength = 64 },
@@ -106,10 +108,13 @@ namespace Kingdoms.UI
             }
         }
 
-        private void StartNew()
+        private Button Realm(RegionId region)
         {
-            GameSession.Instance.StartNew(System.Environment.TickCount & 0x7fffffff);
-            hud.ToggleMenu();
+            return Ui.Button(region.ToString(), () =>
+            {
+                GameSession.Instance.StartNew(System.Environment.TickCount & 0x7fffffff, region);
+                hud.ToggleMenu();
+            });
         }
 
         private static Slider Volume(string text, System.Func<float> read, System.Action<float> write)

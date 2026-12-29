@@ -10,7 +10,7 @@ const medium = [30000, 11000, 3000];
 const large = [48000, 18000, 4500];
 const define = (id, name, budget, build, extra = {}) => ({ id, name, category: 'building', region: 'Aurenhold', budget, build, ...extra });
 
-function log(b, { x, y, z, length, radius, ry = 0 }) {
+export function log(b, { x, y, z, length, radius, ry = 0 }) {
   const n = b.lod === 0 ? 9 : 5;
   b.at({ x, y, z, ry }, () => b.at({ rz: -Math.PI / 2 }, () => {
     lathe(b, 'M_Bark', [[radius * 0.94, -length / 2], [radius, length / 2]], { segments: n, tint: vary(b, 0.9, 0.08) });
@@ -19,7 +19,7 @@ function log(b, { x, y, z, length, radius, ry = 0 }) {
   }));
 }
 
-function logPile(b, { x, z, length = 3, rows = 3, radius = 0.17, ry = 0 }) {
+export function logPile(b, { x, z, length = 3, rows = 3, radius = 0.17, ry = 0 }) {
   b.at({ x, z, ry }, () => {
     for (let j = 0; j < rows; j += 1) {
       for (let i = 0; i < rows + 1 - j; i += 1) log(b, { x: b.rng.jitter(0.08), y: radius + j * radius * 1.74, z: (i - (rows - j) / 2) * radius * 2.04, length, radius: radius * b.rng.range(0.85, 1.02) });
@@ -27,13 +27,13 @@ function logPile(b, { x, z, length = 3, rows = 3, radius = 0.17, ry = 0 }) {
   });
 }
 
-function sack(b, { x, y = 0, z, s = 0.42 }) {
+export function sack(b, { x, y = 0, z, s = 0.42 }) {
   b.at({ x, y, z, ry: b.rng.range(0, 3) }, () => {
     lathe(b, 'M_Cloth', [[0, 0], [s * 0.46, 0.02], [s * 0.52, s * 0.4], [s * 0.42, s * 0.85], [s * 0.14, s * 1.02], [s * 0.2, s * 1.14], [0, s * 1.14]], { segments: b.lod === 0 ? 9 : 5, tint: [0.78, 0.7, 0.55] });
   });
 }
 
-function bigDoors(b, { x = 0, z, y = 0.15, w = 2.6, h = 3, open = 0.5 }) {
+export function bigDoors(b, { x = 0, z, y = 0.15, w = 2.6, h = 3, open = 0.5 }) {
   polygonFace(b, 'M_Dark', [[x - w / 2, y], [x + w / 2, y], [x + w / 2, y + h], [x - w / 2, y + h]], z + 0.03, shade(1));
   box(b, 'M_Timber', [w + 0.7, 0.28, 0.26], [x, y + h + 0.14, z + 0.06], { grain: 'x' });
   for (const side of [-1, 1]) {

@@ -1,18 +1,21 @@
 // All assets of the workshop and the function that turns one into geometry.
 import { castleParts, castles } from '../../assets/architecture/castle_aurenhold.js';
+import { strongholds } from '../../assets/architecture/strongholds.js';
 import { buildings } from '../../assets/buildings/aurenhold.js';
 import { workplaces } from '../../assets/buildings/aurenhold_work.js';
+import { regionalBuildings } from '../../assets/buildings/regions.js';
 import { armies, citizens } from '../../assets/characters/people.js';
 import { environment } from '../../assets/environment/milestone_terrain.js';
 import { siege } from '../../assets/military/siege.js';
 import { resources } from '../../assets/props/resources.js';
 import { props } from '../../assets/props/village.js';
+import { wilds } from '../../assets/vegetation/regional.js';
 import { vegetation } from '../../assets/vegetation/temperate.js';
 import { FigureBuilder } from '../geometry/character.js';
 import { MeshBuilder } from './MeshBuilder.js';
 
 export const LOD_COUNT = 3;
-export const ASSETS = [...castles, ...castleParts, ...buildings, ...workplaces, ...props, ...resources, ...citizens, ...armies, ...siege, ...vegetation, ...environment];
+export const ASSETS = [...castles, ...castleParts, ...strongholds, ...buildings, ...workplaces, ...regionalBuildings, ...props, ...resources, ...citizens, ...armies, ...siege, ...vegetation, ...wilds, ...environment];
 
 const byId = new Map(ASSETS.map((asset) => [asset.id, asset]));
 

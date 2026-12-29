@@ -23,6 +23,8 @@ namespace Kingdoms.Game
         public TextAsset heights;
         public Material water;
         public Material ghost;
+        public Material ground;
+        public Material lava;
 
         /// <summary>Footprints of castle and landmarks: x, z, size x, size z, yaw in degrees.</summary>
         public List<LandmarkRect> landmarks = new List<LandmarkRect>();
@@ -66,6 +68,15 @@ namespace Kingdoms.Game
         }
 
         public GameObject Prefab(string id) => Find(id)?.prefab;
+
+        public static string CodeOf(RegionId region) => region.ToString().Substring(0, 3).ToUpperInvariant();
+
+        /// <summary>The same thing as another people makes it, or the Aurenhold one where no own version exists.</summary>
+        public string Regional(string id, RegionId region)
+        {
+            string own = id.Replace("SM_AUR_", $"SM_{CodeOf(region)}_");
+            return Find(own) != null ? own : id;
+        }
 
         public Texture2D Icon(string id) => Find(id)?.icon;
 

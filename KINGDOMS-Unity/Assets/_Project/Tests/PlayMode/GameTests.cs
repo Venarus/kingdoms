@@ -102,6 +102,35 @@ namespace Kingdoms.Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator EveryKingdomHasItsOwnLandAndArchitecture()
+        {
+            var land = Object.FindFirstObjectByType<RegionLand>();
+            foreach (RegionId region in new[] { RegionId.Varkhen, RegionId.Thalmor, RegionId.Eldraeth, RegionId.Drakhmar })
+            {
+                foreach (BuildingDefinition definition in Session.Catalog.All)
+                {
+                    string own = Session.Library.Regional(definition.AssetId, region);
+                    Assert.AreNotEqual(definition.AssetId, own, $"{region} has no own {definition.Id}");
+                    Assert.IsTrue(Session.Library.Prefab(own) != null && Session.Library.Icon(own) != null, own);
+                }
+                Session.StartNew(21, region);
+                yield return null;
+                yield return null;
+                Assert.AreEqual(region, Session.Region);
+                Assert.IsTrue(land.Seat != null, $"{region} has no seat");
+                Assert.AreEqual(3, Object.FindFirstObjectByType<BuildingViews>().Count);
+                Assert.Greater(land.GetComponentsInChildren<Renderer>().Length + GameObject.Find($"Land of {region}").GetComponentsInChildren<Renderer>().Length, 1);
+                Assert.Greater(Object.FindObjectsByType<ScatterField>(FindObjectsSortMode.None).Sum(f => f.InstanceCount), 500);
+            }
+            // Back home the hand-made map returns and the generated land is gone.
+            Session.StartNew(21);
+            yield return null;
+            yield return null;
+            Assert.IsTrue(land.Seat == null);
+            Assert.IsTrue(GameObject.Find("Scenery") != null);
+        }
+
+        [UnityTest]
         public IEnumerator BuildingsRiseAndCitizensWork()
         {
             Building store = Session.Kingdom.Buildings.Find(b => b.IsWarehouse);

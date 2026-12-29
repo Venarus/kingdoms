@@ -56,9 +56,7 @@ namespace Kingdoms.Game
 
         public static string FigureFor(UnitDefinition unit, RegionId region)
         {
-            string code = region.ToString().Substring(0, 3).ToUpperInvariant();
-            string id = unit.AssetId.Replace("SM_AUR_Unit", $"SM_{code}_Unit");
-            return GameSession.Instance.Library.Prefab(id) != null ? id : unit.AssetId;
+            return GameSession.Instance.Library.Regional(unit.AssetId, region);
         }
 
         private void Start()

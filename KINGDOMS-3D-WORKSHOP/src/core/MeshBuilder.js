@@ -18,6 +18,8 @@ export class MeshBuilder {
     this.stack = [];
     this.colliders = [];
     this.tint = [1, 1, 1];
+    // Shared parts name Aurenhold materials; a people's palette replaces them with its own.
+    this.palette = {};
     // Skinned meshes: function (x, y, z) => [[bone, weight], ...] for the part being drawn.
     this.skin = null;
     this.skinOffset = [0, 0, 0];
@@ -53,7 +55,8 @@ export class MeshBuilder {
   }
 
   // ---- raw geometry -----------------------------------------------------
-  group(material) {
+  group(name) {
+    const material = this.palette[name] ?? name;
     let group = this.groups.get(material);
     if (!group) {
       group = { tile: materialDef(material).tile, pos: [], nor: [], uv: [], col: [], idx: [], bones: [], weights: [] };

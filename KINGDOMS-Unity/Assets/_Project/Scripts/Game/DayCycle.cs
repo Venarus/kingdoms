@@ -11,7 +11,26 @@ namespace Kingdoms.Game
         private const float Sunrise = 5.5f;
         private const float Sunset = 19;
 
+        private static Mood mood = new Mood(Color.white, Color.white);
         private float hour = 9;
+
+        /// <summary>Colours a region lends to its sunlight and its air.</summary>
+        public readonly struct Mood
+        {
+            public readonly Color Sun;
+            public readonly Color Air;
+
+            public Mood(Color sun, Color air)
+            {
+                Sun = sun;
+                Air = air;
+            }
+        }
+
+        public static void SetMood(Mood value)
+        {
+            mood = value;
+        }
 
         public void Configure(Light light)
         {
@@ -45,16 +64,17 @@ namespace Kingdoms.Game
             var noon = new Color(1, 0.95f, 0.86f);
             var dusk = new Color(1, 0.62f, 0.36f);
             var moon = new Color(0.55f, 0.68f, 0.95f);
-            sun.color = Color.Lerp(Color.Lerp(dusk, noon, light), moon, night);
+            sun.color = Color.Lerp(Color.Lerp(dusk, noon, light), moon, night) * mood.Sun;
             sun.intensity = Mathf.Lerp(Mathf.Lerp(1.25f, 1.9f, light), 1.05f, night);
             Color skyDay = new Color(0.56f, 0.66f, 0.8f);
             Color skyNight = new Color(0.36f, 0.44f, 0.64f);
             bool day = night < 0.5f;
             float warmth = Mathf.SmoothStep(0, 1, light);
-            RenderSettings.ambientSkyColor = Color.Lerp(skyNight, skyDay, warmth);
+            RenderSettings.ambientSkyColor = Color.Lerp(skyNight, skyDay, warmth) * Color.Lerp(Color.white, mood.Air, 0.6f);
             RenderSettings.ambientEquatorColor = Color.Lerp(new Color(0.36f, 0.38f, 0.5f), new Color(0.58f, 0.58f, 0.55f), warmth);
             RenderSettings.ambientGroundColor = Color.Lerp(new Color(0.21f, 0.22f, 0.28f), new Color(0.32f, 0.31f, 0.24f), warmth);
             Color fog = Color.Lerp(new Color(0.12f, 0.16f, 0.25f), day && light < 0.6f ? new Color(0.86f, 0.7f, 0.56f) : new Color(0.72f, 0.79f, 0.85f), warmth);
+            fog *= mood.Air;
             RenderSettings.fogColor = fog;
             if (Camera.main != null) Camera.main.backgroundColor = fog;
         }

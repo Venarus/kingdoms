@@ -83,11 +83,11 @@ namespace Kingdoms.Game
             return true;
         }
 
-        public void StartNew(int newSeed)
+        public void StartNew(int newSeed, RegionId region = RegionId.Aurenhold)
         {
             LeaveMatch();
             Prepare();
-            Begin(WorldSimulation.NewCampaign((ulong)newSeed, Catalog, TerrainOf, Start), 0);
+            Begin(WorldSimulation.NewCampaign((ulong)newSeed, Catalog, TerrainOf, Start, region), 0);
             _ = new KingdomAi(World);
         }
 
@@ -224,7 +224,8 @@ namespace Kingdoms.Game
 
         private ITerrain TerrainOf(RegionId region)
         {
-            return region == RegionId.Aurenhold ? home : new OpenTerrain(region);
+            if (region == RegionId.Aurenhold) return home;
+            return region == RegionId.Nocthara ? new OpenTerrain(region) : (ITerrain)new RegionTerrain(region);
         }
     }
 }

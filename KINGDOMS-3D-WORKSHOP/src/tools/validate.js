@@ -8,9 +8,9 @@ import { MATERIALS } from '../materials/library.js';
 import { TEXTURE_DIR } from './paths.js';
 
 const HEIGHT_LIMITS = {
-  building: [3, 26], castle: [6, 42], character: [1.2, 3.4], resource: [0.2, 1.2], siege: [1.5, 6], prop: [0.3, 5.7], vegetation: [0.3, 14], environment: [0.8, 9], terrain: [0, 40],
+  building: [3, 26], castle: [6, 42], character: [1.2, 3.4], resource: [0.2, 1.2], siege: [1.5, 6], prop: [0.3, 5.7], vegetation: [0.3, 24], environment: [0.8, 9], terrain: [0, 40],
 };
-const FOLIAGE = new Set(['M_LeavesOak', 'M_LeavesBirch', 'M_NeedlesPine', 'M_Grass', 'M_Wheat']);
+const FOLIAGE = new Set(['M_LeavesOak', 'M_LeavesBirch', 'M_NeedlesPine', 'M_NeedlesSnow', 'M_LeavesGold', 'M_Grass', 'M_Wheat']);
 const COMPONENTS = { SCALAR: 1, VEC2: 2, VEC3: 3, VEC4: 4 };
 const ARRAYS = { 5121: Uint8Array, 5123: Uint16Array, 5125: Uint32Array, 5126: Float32Array };
 

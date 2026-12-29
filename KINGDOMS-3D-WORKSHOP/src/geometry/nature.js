@@ -112,7 +112,7 @@ export function broadleafTree(b, { height, trunk, crownRadius, crownBase, materi
   }
 }
 
-export function pineTree(b, { height, trunk, radius, whorls = 15, bare = 0.16 }) {
+export function pineTree(b, { height, trunk, radius, whorls = 15, bare = 0.16, material = 'M_NeedlesPine' }) {
   tube(b, 'M_Bark', [
     { p: new Vector3(0, -0.35, 0), r: trunk * 1.5 },
     { p: new Vector3(0, 0.35, 0), r: trunk },
@@ -145,10 +145,10 @@ export function pineTree(b, { height, trunk, radius, whorls = 15, bare = 0.16 })
       };
       if (b.lod === 0) {
         // Roofed spray: two halves folded along the twig for volume.
-        card(b, 'M_NeedlesPine', [at(0, 0, 0), at(1, 0, 1), at(1, 1, 1), at(0, 1, 0)], [[0.5, 0], [0.5, 1], [0, 1], [0, 0]], normal, tint);
-        card(b, 'M_NeedlesPine', [at(0, -1, 0), at(1, -1, 1), at(1, 0, 1), at(0, 0, 0)], [[1, 0], [1, 1], [0.5, 1], [0.5, 0]], normal, tint);
+        card(b, material, [at(0, 0, 0), at(1, 0, 1), at(1, 1, 1), at(0, 1, 0)], [[0.5, 0], [0.5, 1], [0, 1], [0, 0]], normal, tint);
+        card(b, material, [at(0, -1, 0), at(1, -1, 1), at(1, 0, 1), at(0, 0, 0)], [[1, 0], [1, 1], [0.5, 1], [0.5, 0]], normal, tint);
       } else {
-        card(b, 'M_NeedlesPine', [at(0, -1, 0), at(1, -1, 1), at(1, 1, 1), at(0, 1, 0)], [[1, 0], [1, 1], [0, 1], [0, 0]], normal, tint);
+        card(b, material, [at(0, -1, 0), at(1, -1, 1), at(1, 1, 1), at(0, 1, 0)], [[1, 0], [1, 1], [0, 1], [0, 0]], normal, tint);
       }
     }
   }
@@ -186,7 +186,7 @@ export function blade(b, material, x, z, angle, width, height, tint = 1) {
 }
 
 // Fractured boulder: icosphere cut by random planes, then roughened.
-export function rock(b, { size, cuts = 13, roughness = 0.07, sink = 0.22, seed = 1, material = 'M_Rock' }) {
+export function rock(b, { size, cuts = 13, roughness = 0.07, sink = 0.22, seed = 1, material = 'M_Rock', tint = shade(0.95) }) {
   const detail = [9, 4, 1][b.lod];
   const source = new IcosahedronGeometry(1, detail);
   const position = source.getAttribute('position');
@@ -223,7 +223,7 @@ export function rock(b, { size, cuts = 13, roughness = 0.07, sink = 0.22, seed =
     const points = [displaced[i], displaced[i + 1], displaced[i + 2]];
     const normals = points.map((p) => new Vector3(...sums.get(key(p))).normalize().toArray());
     const flat = cross(sub(points[1], points[0]), sub(points[2], points[0]));
-    b.face(material, points, { normals, uvs: points.map((p) => boxUv(p, flat)), tint: shade(0.95) });
+    b.face(material, points, { normals, uvs: points.map((p) => boxUv(p, flat)), tint });
   }
   b.collider([size[0] * 0.8, size[1] * 0.8, size[2] * 0.8], [0, size[1] * (0.42 - sink), 0]);
 }

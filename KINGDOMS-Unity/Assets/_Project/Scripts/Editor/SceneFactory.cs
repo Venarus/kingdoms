@@ -100,9 +100,9 @@ namespace Kingdoms.Editor
             CreateVolume();
             if (playable)
             {
-                CreateGame(library, view, sun, new[] { trees, grass });
-                var meadow = AssetDatabase.LoadAssetAtPath<Material>(AssetPipeline.MaterialFolder + "M_GrassFar.mat");
-                new GameObject("Region").AddComponent<RegionLand>().Configure(new[] { land, scenery, trees.gameObject, grass.gameObject }, meadow);
+                var growth = new GameObject("Growth of the region").AddComponent<ScatterField>();
+                CreateGame(library, view, sun, new[] { trees, grass, growth });
+                new GameObject("Region").AddComponent<RegionLand>().Configure(new[] { land, scenery, trees.gameObject, grass.gameObject }, growth);
             }
             else PlaceShowcaseCamera(view);
             RenderSettings.ambientMode = AmbientMode.Trilight;
@@ -139,32 +139,18 @@ namespace Kingdoms.Editor
             var field = new GameObject(name).AddComponent<ScatterField>();
             foreach (KeyValuePair<string, List<Instance>> item in items)
             {
-                MeshRenderer[] lods = library.Prefab(item.Key).GetComponentsInChildren<MeshRenderer>().OrderBy(r => r.name).ToArray();
-                var starts = new List<int>();
-                var materials = new List<Material>();
-                foreach (MeshRenderer lod in lods)
-                {
-                    starts.Add(materials.Count);
-                    materials.AddRange(lod.sharedMaterials);
-                }
                 bool grass = item.Key.Contains("Grass");
                 bool tree = item.Key.Contains("Tree");
-                field.kinds.Add(new ScatterField.Kind
+                ScatterField.Kind kind = ScatterField.KindOf(item.Key, library.Prefab(item.Key), item.Value.SelectMany(i =>
                 {
-                    id = item.Key,
-                    lods = lods.Select(r => r.GetComponent<MeshFilter>().sharedMesh).ToArray(),
-                    materials = materials.ToArray(),
-                    materialStart = starts.ToArray(),
-                    nearRange = grass ? 60 : tree ? 85 : 65,
-                    farRange = grass ? 100 : tree ? 180 : 140,
-                    cullRange = grass ? 150 : tree ? 900 : 420,
-                    castShadows = !grass,
-                    instances = item.Value.SelectMany(i =>
-                    {
-                        Vector3 p = Position(i);
-                        return new[] { p.x, p.y, p.z, -i.rotationY * Mathf.Rad2Deg, i.scale };
-                    }).ToArray(),
-                });
+                    Vector3 p = Position(i);
+                    return new[] { p.x, p.y, p.z, -i.rotationY * Mathf.Rad2Deg, i.scale };
+                }).ToArray());
+                kind.nearRange = grass ? 60 : tree ? 85 : 65;
+                kind.farRange = grass ? 100 : tree ? 180 : 140;
+                kind.cullRange = grass ? 150 : tree ? 900 : 420;
+                kind.castShadows = !grass;
+                field.kinds.Add(kind);
             }
             field.Rebuild();
             return field;
@@ -241,12 +227,14 @@ namespace Kingdoms.Editor
             game.AddComponent<ScreenshotTour>();
             string sounds = AssetPipeline.ThirdParty;
             AudioClip Clip(string file) => AssetDatabase.LoadAssetAtPath<AudioClip>(sounds + file);
-            new GameObject("Audio").AddComponent<AudioDirector>().Configure(
+            var audio = new GameObject("Audio").AddComponent<AudioDirector>();
+            audio.Configure(
                 new[] { Clip("Music/BardsTale.mp3"), Clip("Music/OldTowerInn.mp3") },
                 Clip("Music/Battle.mp3"),
                 Clip("Music/Victory.mp3"),
                 Clip("Ambience/Forest.mp3"),
                 AssetDatabase.FindAssets("t:AudioClip", new[] { sounds + "Sounds" }).Select(g => AssetDatabase.LoadAssetAtPath<AudioClip>(AssetDatabase.GUIDToAssetPath(g))).ToArray());
+            audio.ConfigureLands(Clip("Ambience/Wind.ogg"), Clip("Ambience/Sea.ogg"), Clip("Ambience/Embers.ogg"));
             new GameObject("Buildings").AddComponent<BuildingViews>().Configure(fields);
             new GameObject("Citizens").AddComponent<CitizenViews>();
             new GameObject("Companies").AddComponent<CompanyViews>();

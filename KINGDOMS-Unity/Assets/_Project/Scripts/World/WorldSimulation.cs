@@ -50,8 +50,8 @@ namespace Kingdoms.World
 
         public BuildingCatalog Catalog { get; }
 
-        /// <summary>Starts a new campaign. The first name belongs to the player.</summary>
-        public static WorldSimulation NewCampaign(ulong seed, BuildingCatalog catalog, Func<RegionId, ITerrain> terrains, Point playerStart, RegionId playerRegion = RegionId.Aurenhold, int humanPlayers = 1)
+        /// <summary>Starts a new campaign. The first realm belongs to the player. Aurenhold begins at its own place, the other lands at the origin.</summary>
+        public static WorldSimulation NewCampaign(ulong seed, BuildingCatalog catalog, Func<RegionId, ITerrain> terrains, Point aurenholdStart, RegionId playerRegion = RegionId.Aurenhold, int humanPlayers = 1)
         {
             var state = new WorldState();
             var random = new DeterministicRandom(seed);
@@ -61,7 +61,7 @@ namespace Kingdoms.World
             foreach (RegionId region in regions)
             {
                 int id = state.Realms.Count;
-                Point start = id == 0 ? playerStart : new Point(0, 0);
+                Point start = region == RegionId.Aurenhold ? aurenholdStart : new Point(0, 0);
                 KingdomState kingdom = KingdomSimulation.Found(region.ToString(), random.NextUInt64(), catalog, terrains(region), start.X, start.Z, 1 + id * 1000000).State;
                 state.Realms.Add(new Realm
                 {

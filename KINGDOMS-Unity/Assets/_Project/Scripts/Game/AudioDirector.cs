@@ -27,6 +27,9 @@ namespace Kingdoms.Game
         [SerializeField] private AudioClip battle;
         [SerializeField] private AudioClip victory;
         [SerializeField] private AudioClip forest;
+        [SerializeField] private AudioClip wind;
+        [SerializeField] private AudioClip sea;
+        [SerializeField] private AudioClip embers;
         [SerializeField] private AudioClip[] effects = new AudioClip[0];
 
         private readonly Dictionary<string, AudioClip> byName = new Dictionary<string, AudioClip>();
@@ -58,6 +61,22 @@ namespace Kingdoms.Game
             victory = victoryMusic;
             forest = forestSound;
             effects = sounds;
+        }
+
+        /// <summary>What the land itself sounds like outside the forests of the south.</summary>
+        public void ConfigureLands(AudioClip mountainWind, AudioClip shore, AudioClip underTheMountain)
+        {
+            wind = mountainWind;
+            sea = shore;
+            embers = underTheMountain;
+        }
+
+        public string Surroundings => ambience != null && ambience.clip != null ? ambience.clip.name : string.Empty;
+
+        private AudioClip AmbienceOf(RegionId region)
+        {
+            AudioClip own = region == RegionId.Varkhen ? wind : region == RegionId.Thalmor ? sea : region == RegionId.Drakhmar ? embers : forest;
+            return own != null ? own : forest;
         }
 
         public void SetVolumes(float musicVolume, float effectVolume)
@@ -119,6 +138,12 @@ namespace Kingdoms.Game
             Vector3 focus = view != null ? new Vector3((float)view.Rig.X, 0, (float)view.Rig.Z) : Vector3.zero;
             float closeness = view != null ? Mathf.Clamp01(1.25f - (float)view.Rig.Distance / 150) : 0.5f;
             bool night = session.Kingdom.HourOfDay < 6 || session.Kingdom.HourOfDay > 20;
+            AudioClip land = AmbienceOf(session.Region);
+            if (ambience.clip != land)
+            {
+                ambience.clip = land;
+                ambience.Play();
+            }
             ambience.volume = EffectVolume * Mathf.Lerp(0.18f, 0.5f, closeness) * (night ? 0.45f : 1);
             if (session.TimeScale > 0)
             {

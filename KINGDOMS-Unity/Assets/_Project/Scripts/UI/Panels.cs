@@ -36,6 +36,8 @@ namespace Kingdoms.UI
 
         private static GameSession Session => GameSession.Instance;
 
+        private static string Regional(string assetId) => Session.Library.Regional(assetId, Session.Region);
+
         private static KingdomState Kingdom => GameSession.Instance.Kingdom;
 
         private static WorldState World => GameSession.Instance.World.State;
@@ -95,7 +97,7 @@ namespace Kingdoms.UI
                 bool affordable = definition.Cost.All(c => Kingdom.Stored(c.Type) >= c.Amount);
                 VisualElement card = Ui.Box(
                     affordable ? "card" : "card off",
-                    Ui.Icon(definition.AssetId, "card-icon"),
+                    Ui.Icon(Regional(definition.AssetId), "card-icon"),
                     Ui.Box("grow", Ui.Text(definition.DisplayName, "card-name"), Ui.Text(Purpose(definition), "muted"), Ui.Cost(definition.Cost)));
                 string id = definition.Id;
                 if (affordable) card.RegisterCallback<ClickEvent>(_ => Selection.Instance.BeginPlacing(id));
@@ -164,7 +166,7 @@ namespace Kingdoms.UI
                 RecruitResult state = RecruitmentSystem.CanRecruit(Kingdom, unit);
                 VisualElement card = Ui.Box(
                     state == RecruitResult.Recruited ? "card" : "card off",
-                    Ui.Icon(unit.AssetId, "card-icon"),
+                    Ui.Icon(Regional(unit.AssetId), "card-icon"),
                     Ui.Box("grow", Ui.Text($"{unit.DisplayName}, {unit.Soldiers} men", "card-name"), Ui.Cost(unit.Cost, unit.Gold), state == RecruitResult.Recruited ? null : Ui.Text(Explain(state), "muted")));
                 string id = unit.Id;
                 if (state == RecruitResult.Recruited)

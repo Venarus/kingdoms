@@ -12,6 +12,10 @@ Files: `exports/glb/<id>.glb`, shared textures in `exports/textures`.
 | `SM_AUR_Castle_Gatehouse_A` | Twin-towered gatehouse | castle | 14.3 x 19.4 x 8.5 | 20042 / 6442 / 2154 | 12 | pass |
 | `SM_AUR_Castle_Keep_A` | Royal keep | castle | 18.3 x 32.8 x 16.9 | 50981 / 15111 / 3757 | 13 | pass |
 | `SM_AUR_Castle_GreatHall_A` | Great hall | castle | 14.6 x 14.5 x 9.6 | 19634 / 2898 / 686 | 10 | pass |
+| `SM_VAR_Stronghold_A` | Frostgard, seat of Varkhen | castle | 37.6 x 23.8 x 32.6 | 115241 / 20601 / 2139 | 12 | pass |
+| `SM_THA_Stronghold_A` | Harbour palace of Thalmor | castle | 36.7 x 22.6 x 29.7 | 89427 / 18887 / 3848 | 13 | pass |
+| `SM_ELD_Stronghold_A` | The First Tree of Eldraeth | castle | 31.2 x 29.9 x 29.7 | 61462 / 26120 / 6758 | 11 | pass |
+| `SM_DRA_Stronghold_A` | The Ember Gate of Drakhmar | castle | 41.8 x 27.8 x 30.1 | 37232 / 8360 / 2340 | 10 | pass |
 | `SM_AUR_House_Small_A` | Peasant cottage, thatched | building | 7.4 x 6.7 x 6.1 | 7567 / 1668 / 450 | 10 | pass |
 | `SM_AUR_House_Small_B` | Peasant cottage, rubble stone | building | 6.3 x 6.4 x 6.0 | 5994 / 1228 / 372 | 9 | pass |
 | `SM_AUR_House_Medium_A` | Townhouse with jettied upper floor | building | 8.2 x 11.3 x 7.6 | 22219 / 3201 / 640 | 9 | pass |
@@ -32,6 +36,58 @@ Files: `exports/glb/<id>.glb`, shared textures in `exports/textures`.
 | `SM_AUR_Barracks_A` | Barracks | building | 14.4 x 11.6 x 9.2 | 25684 / 3940 / 1100 | 13 | pass |
 | `SM_AUR_Stable_A` | Stable | building | 11.8 x 5.4 x 6.1 | 11166 / 1070 / 568 | 7 | pass |
 | `SM_AUR_ArcheryRange_A` | Archery range | building | 9.1 x 3.2 x 7.0 | 3246 / 658 / 504 | 4 | pass |
+| `SM_VAR_House_Small_A` | Varkhen cottage | building | 6.4 x 7.4 x 6.4 | 9860 / 1774 / 186 | 11 | pass |
+| `SM_VAR_House_Medium_A` | Varkhen townhouse | building | 7.2 x 10.2 x 7.0 | 12784 / 2760 / 238 | 10 | pass |
+| `SM_VAR_Warehouse_A` | Varkhen warehouse | building | 11.6 x 9.9 x 8.9 | 21610 / 3604 / 534 | 12 | pass |
+| `SM_VAR_Barn_A` | Varkhen farm barn | building | 11.4 x 8.7 x 8.6 | 18074 / 2584 / 376 | 13 | pass |
+| `SM_VAR_Bakery_A` | Varkhen bakery | building | 8.5 x 8.2 x 7.2 | 11980 / 2392 / 420 | 13 | pass |
+| `SM_VAR_Woodcutter_A` | Varkhen woodcutter yard | building | 8.3 x 6.2 x 6.2 | 11517 / 3623 / 481 | 11 | pass |
+| `SM_VAR_Quarry_A` | Varkhen quarry | building | 8.9 x 4.7 x 7.9 | 6440 / 1652 / 392 | 5 | pass |
+| `SM_VAR_IronMine_A` | Varkhen iron mine | building | 10.2 x 5.5 x 8.6 | 8562 / 2196 / 708 | 8 | pass |
+| `SM_VAR_Smelter_A` | Varkhen smelter | building | 7.9 x 5.5 x 5.5 | 6301 / 1570 / 572 | 11 | pass |
+| `SM_VAR_Blacksmith_A` | Varkhen smithy | building | 9.8 x 7.8 x 6.8 | 11942 / 2304 / 456 | 14 | pass |
+| `SM_VAR_Barracks_A` | Varkhen barracks | building | 13.4 x 12.7 x 9.4 | 27456 / 4284 / 510 | 12 | pass |
+| `SM_VAR_Windmill_A` | Varkhen mill | building | 9.8 x 11.3 x 7.4 | 10028 / 2714 / 1046 | 7 | pass |
+| `SM_VAR_Castle_Tower_B` | Varkhen watchtower | building | 7.4 x 15.3 x 7.4 | 11358 / 2244 / 174 | 9 | pass |
+| `SM_THA_House_Small_A` | Thalmor cottage | building | 6.7 x 5.2 x 6.1 | 8570 / 1230 / 300 | 12 | pass |
+| `SM_THA_House_Medium_A` | Thalmor townhouse | building | 7.1 x 8.3 x 7.0 | 13748 / 1778 / 358 | 9 | pass |
+| `SM_THA_Warehouse_A` | Thalmor warehouse | building | 12.8 x 6.6 x 9.7 | 19488 / 3116 / 758 | 11 | pass |
+| `SM_THA_Barn_A` | Thalmor farm barn | building | 12.5 x 5.2 x 9.1 | 14302 / 1990 / 592 | 12 | pass |
+| `SM_THA_Bakery_A` | Thalmor bakery | building | 8.6 x 5.0 x 6.9 | 10379 / 1945 / 543 | 12 | pass |
+| `SM_THA_Woodcutter_A` | Thalmor woodcutter yard | building | 8.2 x 4.1 x 6.3 | 9891 / 2745 / 567 | 10 | pass |
+| `SM_THA_Quarry_A` | Thalmor quarry | building | 9.3 x 6.2 x 7.9 | 6468 / 1648 / 388 | 4 | pass |
+| `SM_THA_IronMine_A` | Thalmor iron mine | building | 10.4 x 5.6 x 9.2 | 7067 / 1947 / 645 | 6 | pass |
+| `SM_THA_Smelter_A` | Thalmor smelter | building | 7.2 x 5.5 x 5.5 | 2698 / 1193 / 471 | 10 | pass |
+| `SM_THA_Blacksmith_A` | Thalmor smithy | building | 9.7 x 5.2 x 6.5 | 9022 / 1498 / 574 | 14 | pass |
+| `SM_THA_Barracks_A` | Thalmor barracks | building | 13.3 x 8.8 x 8.6 | 20775 / 2793 / 835 | 13 | pass |
+| `SM_THA_Windmill_A` | Thalmor mill | building | 8.1 x 11.1 x 6.1 | 6894 / 1768 / 560 | 10 | pass |
+| `SM_THA_Castle_Tower_B` | Thalmor watchtower | building | 5.9 x 14.0 x 7.5 | 4094 / 1656 / 570 | 9 | pass |
+| `SM_ELD_House_Small_A` | Eldraeth cottage | building | 6.4 x 6.9 x 6.4 | 3716 / 1940 / 492 | 8 | pass |
+| `SM_ELD_House_Medium_A` | Eldraeth townhouse | building | 7.7 x 9.9 x 7.1 | 8020 / 4176 / 1008 | 7 | pass |
+| `SM_ELD_Warehouse_A` | Eldraeth warehouse | building | 15.1 x 10.4 x 8.7 | 10692 / 4516 / 1124 | 9 | pass |
+| `SM_ELD_Barn_A` | Eldraeth farm barn | building | 14.0 x 9.5 x 8.2 | 7386 / 2774 / 892 | 10 | pass |
+| `SM_ELD_Bakery_A` | Eldraeth bakery | building | 8.5 x 7.1 x 7.0 | 5115 / 2673 / 791 | 9 | pass |
+| `SM_ELD_Woodcutter_A` | Eldraeth woodcutter yard | building | 8.2 x 5.9 x 6.1 | 7925 / 3973 / 779 | 8 | pass |
+| `SM_ELD_Quarry_A` | Eldraeth quarry | building | 9.2 x 5.2 x 7.9 | 6434 / 1696 / 392 | 6 | pass |
+| `SM_ELD_IronMine_A` | Eldraeth iron mine | building | 10.3 x 5.7 x 8.9 | 7538 / 2286 / 882 | 6 | pass |
+| `SM_ELD_Smelter_A` | Eldraeth smelter | building | 8.1 x 5.3 x 5.5 | 4988 / 2287 / 635 | 9 | pass |
+| `SM_ELD_Blacksmith_A` | Eldraeth smithy | building | 10.0 x 6.8 x 6.3 | 6646 / 2884 / 852 | 10 | pass |
+| `SM_ELD_Barracks_A` | Eldraeth barracks | building | 16.1 x 11.0 x 10.5 | 11912 / 4012 / 1216 | 10 | pass |
+| `SM_ELD_Windmill_A` | Eldraeth mill | building | 8.3 x 12.4 x 6.5 | 7638 / 4030 / 1238 | 7 | pass |
+| `SM_ELD_Castle_Tower_B` | Eldraeth watchtower | building | 5.3 x 17.1 x 5.3 | 4990 / 2426 / 634 | 5 | pass |
+| `SM_DRA_House_Small_A` | Drakhmar cottage | building | 5.9 x 5.1 x 5.8 | 5046 / 1026 / 254 | 9 | pass |
+| `SM_DRA_House_Medium_A` | Drakhmar townhouse | building | 7.2 x 8.1 x 6.4 | 8340 / 1552 / 458 | 8 | pass |
+| `SM_DRA_Warehouse_A` | Drakhmar warehouse | building | 12.4 x 6.2 x 9.7 | 13176 / 2870 / 738 | 10 | pass |
+| `SM_DRA_Barn_A` | Drakhmar farm barn | building | 11.4 x 4.8 x 9.2 | 7248 / 1392 / 568 | 11 | pass |
+| `SM_DRA_Bakery_A` | Drakhmar bakery | building | 8.2 x 4.6 x 6.5 | 6108 / 1460 / 482 | 10 | pass |
+| `SM_DRA_Woodcutter_A` | Drakhmar woodcutter yard | building | 7.8 x 3.8 x 5.8 | 7999 / 2755 / 573 | 9 | pass |
+| `SM_DRA_Quarry_A` | Drakhmar quarry | building | 9.6 x 5.2 x 8.1 | 6664 / 1748 / 488 | 3 | pass |
+| `SM_DRA_IronMine_A` | Drakhmar iron mine | building | 10.8 x 5.7 x 8.7 | 7106 / 1966 / 670 | 7 | pass |
+| `SM_DRA_Smelter_A` | Drakhmar smelter | building | 7.5 x 5.6 x 6.3 | 3711 / 1186 / 372 | 9 | pass |
+| `SM_DRA_Blacksmith_A` | Drakhmar smithy | building | 9.4 x 5.2 x 6.3 | 6826 / 1226 / 506 | 11 | pass |
+| `SM_DRA_Barracks_A` | Drakhmar barracks | building | 13.2 x 6.9 x 8.9 | 12296 / 1896 / 736 | 10 | pass |
+| `SM_DRA_Windmill_A` | Drakhmar mill | building | 7.2 x 10.5 x 6.7 | 6322 / 1576 / 998 | 7 | pass |
+| `SM_DRA_Castle_Tower_B` | Drakhmar watchtower | building | 5.8 x 12.1 x 6.5 | 3949 / 967 / 559 | 7 | pass |
 | `SM_Scaffold_4m` | Scaffolding module, 4 m | prop | 4.6 x 5.5 x 1.7 | 1100 / 300 / 300 | 2 | pass |
 | `SM_Barrel_A` | Barrel | prop | 0.7 x 0.9 x 0.7 | 518 / 296 / 78 | 2 | pass |
 | `SM_Crate_A` | Crate | prop | 0.8 x 0.8 x 0.8 | 540 / 156 / 12 | 2 | pass |
@@ -100,6 +156,19 @@ Files: `exports/glb/<id>.glb`, shared textures in `exports/textures`.
 | `SM_Rock_A` | Boulder | environment | 2.1 x 1.4 x 2.1 | 2000 / 500 / 80 | 1 | pass |
 | `SM_Rock_B` | Low slab | environment | 2.8 x 1.0 x 2.1 | 2000 / 500 / 80 | 1 | pass |
 | `SM_Rock_Cliff_A` | Cliff block | environment | 6.8 x 4.9 x 5.5 | 2000 / 500 / 80 | 1 | pass |
+| `SM_Tree_Snowpine_A` | Snow spruce, tall | vegetation | 6.8 x 12.7 x 6.6 | 1248 / 360 / 176 | 2 | pass |
+| `SM_Tree_Snowpine_B` | Snow spruce, young | vegetation | 5.3 x 7.4 x 5.4 | 888 / 264 / 136 | 2 | pass |
+| `SM_Tree_Cypress_A` | Coastal cypress | vegetation | 3.0 x 9.3 x 2.9 | 1488 / 440 / 212 | 2 | pass |
+| `SM_Tree_Stonepine_A` | Stone pine | vegetation | 8.5 x 9.4 x 8.6 | 1880 / 536 / 192 | 2 | pass |
+| `SM_Tree_Golden_A` | Golden beech | vegetation | 9.1 x 11.9 x 8.0 | 2120 / 600 / 216 | 2 | pass |
+| `SM_Tree_Elder_A` | Elder tree of Eldraeth | vegetation | 14.4 x 19.6 x 14.3 | 2960 / 832 / 304 | 2 | pass |
+| `SM_Tree_Dead_A` | Charred tree | vegetation | 4.4 x 7.2 x 4.1 | 588 / 420 / 48 | 1 | pass |
+| `SM_Tree_Dead_B` | Charred stump | vegetation | 2.9 x 4.6 x 2.3 | 588 / 420 / 48 | 1 | pass |
+| `SM_Rock_Frost_A` | Frost boulder | environment | 2.5 x 1.8 x 2.2 | 2000 / 500 / 80 | 1 | pass |
+| `SM_Rock_Coast_A` | Washed boulder | environment | 2.4 x 1.2 x 2.0 | 2000 / 500 / 80 | 1 | pass |
+| `SM_Rock_Moss_A` | Moss boulder | environment | 2.4 x 1.5 x 2.2 | 2000 / 500 / 80 | 1 | pass |
+| `SM_Rock_Basalt_A` | Basalt columns | environment | 5.4 x 4.6 x 4.9 | 304 / 304 / 144 | 1 | pass |
+| `SM_Rock_Basalt_B` | Low basalt columns | environment | 4.3 x 1.8 x 4.9 | 208 / 208 / 112 | 1 | pass |
 | `SM_ENV_Terrain_Milestone` | Milestone terrain, 220 x 220 m | terrain | 220.0 x 11.9 x 220.0 | 61952 / 15488 / 3872 | 1 | pass |
 | `SM_ENV_Surroundings_Milestone` | Meadows and hills around the map | terrain | 980.0 x 28.7 x 980.0 | 15488 / 4928 / 1408 | 1 | pass |
 | `SM_ENV_River_Milestone` | River surface | terrain | 960.0 x -0.9 x 25.0 | 640 / 320 / 160 | 1 | pass |

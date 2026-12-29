@@ -5,6 +5,9 @@ All models, model textures and icons of the game are our own work from the Three
 
 | File | Title | Author | Licence | Source |
 |---|---|---|---|---|
+| `ThirdParty/Ambience/Embers.ogg` | Loopable Dungeon Ambience | JaggedStone | CC0 1.0 | https://opengameart.org/content/loopable-dungeon-ambience |
+| `ThirdParty/Ambience/Sea.ogg` | Beach Ocean Waves | jasinski, submitted by qubodup | CC0 1.0 | https://opengameart.org/content/beach-ocean-waves |
+| `ThirdParty/Ambience/Wind.ogg` | A Cold Wind (OGG version of the page) | Umplix | CC0 1.0 | https://opengameart.org/content/a-cold-wind |
 | `ThirdParty/Ambience/Forest.mp3` | Forest Ambience | TinyWorlds | CC0 1.0 | https://opengameart.org/content/forest-ambience |
 | `ThirdParty/Fonts/Alegreya.ttf` | Alegreya | The project authors, see licence file | SIL OFL 1.1 | https://github.com/google/fonts/tree/main/ofl/alegreya |
 | `ThirdParty/Fonts/Cinzel.ttf` | Cinzel | The project authors, see licence file | SIL OFL 1.1 | https://github.com/google/fonts/tree/main/ofl/cinzel |

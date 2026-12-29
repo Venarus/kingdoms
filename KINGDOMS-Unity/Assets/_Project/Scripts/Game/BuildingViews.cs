@@ -86,7 +86,7 @@ namespace Kingdoms.Game
 
         private View Create(GameSession session, Building building)
         {
-            GameObject prefab = session.Library.Prefab(building.Definition.AssetId);
+            GameObject prefab = session.Library.Prefab(session.Library.Regional(building.Definition.AssetId, session.Region));
             GameObject model = prefab != null ? Instantiate(prefab, transform) : new GameObject();
             model.name = $"{building.Definition.Id} {building.Id}";
             model.transform.SetPositionAndRotation(session.OnGround(building.X, building.Z), Quaternion.Euler(0, YawOf(building.Turned), 0));

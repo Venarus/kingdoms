@@ -6,6 +6,7 @@ using System.Linq;
 using Kingdoms.Core;
 using Kingdoms.Military;
 using Kingdoms.Multiplayer;
+using Kingdoms.World;
 using UnityEngine;
 
 namespace Kingdoms.Game
@@ -89,8 +90,40 @@ namespace Kingdoms.Game
             View.Rig.JumpTo(store.X, store.Z, 215, 26);
             yield return Shot("game_street");
             yield return Measure("street");
+            foreach (RegionId region in new[] { RegionId.Varkhen, RegionId.Thalmor, RegionId.Eldraeth, RegionId.Drakhmar }) yield return Visit(region);
             File.WriteAllLines(Path.Combine(folder, "performance.txt"), report);
             Application.Quit();
+        }
+
+        /// <summary>Founds a kingdom in another land, lets it grow for some weeks and takes two pictures.</summary>
+        private IEnumerator Visit(RegionId region)
+        {
+            Session.StartNew(1187, region);
+            KingdomState kingdom = Session.Kingdom;
+            Building store = kingdom.Buildings.Find(b => b.IsWarehouse);
+            foreach (string[] stage in new[]
+            {
+                new[] { "wheat_farm", "mill", "bakery", "woodcutter", "cottage", "cottage" },
+                new[] { "quarry", "townhouse", "cottage", "blacksmith", "watchtower" },
+                new[] { "barracks", "smelter", "iron_mine", "townhouse", "cottage" },
+            })
+            {
+                Give(store, ResourceType.Bread, 150);
+                Give(store, ResourceType.Wood, 170);
+                Give(store, ResourceType.Stone, 170);
+                Give(store, ResourceType.Tools, 20);
+                kingdom.Gold += 200;
+                foreach (string id in stage) Build(id, store);
+                Session.World.RunHours(24 * 9);
+            }
+            Session.World.RunHours((34 - (int)kingdom.HourOfDay) % 24);
+            View.Rig.JumpTo(2, -22, 203, 150);
+            yield return new WaitForSecondsRealtime(4);
+            string name = region.ToString().ToLowerInvariant();
+            yield return Shot($"region_{name}");
+            yield return Measure(name);
+            View.Rig.JumpTo(store.X, store.Z + 2, 208, 72);
+            yield return Shot($"region_{name}_town");
         }
 
         private static void Give(Building store, ResourceType type, int amount)

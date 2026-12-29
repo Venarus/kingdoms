@@ -32,11 +32,13 @@ namespace NUnit.Framework
 
         public static void AreEqual(double expected, double actual, double delta) => Check(Math.Abs(expected - actual) <= delta, $"expected {expected}, got {actual}");
 
-        public static void IsTrue(bool value) => Check(value, "expected true");
+        public static void IsTrue(bool value, string message = "expected true") => Check(value, message);
 
-        public static void IsFalse(bool value) => Check(!value, "expected false");
+        public static void IsFalse(bool value, string message = "expected false") => Check(!value, message);
 
-        public static void Greater(int a, int b) => Check(a > b, $"expected {a} > {b}");
+        public static void Greater(int a, int b, string message = "") => Check(a > b, $"expected {a} > {b} {message}");
+
+        public static void Less(double a, double b, string message = "") => Check(a < b, $"expected {a} < {b} {message}");
 
         public static void LessOrEqual(int a, int b) => Check(a <= b, $"expected {a} <= {b}");
 

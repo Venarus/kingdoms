@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using UnityEngine;
 
 namespace Kingdoms.Game
@@ -53,6 +54,27 @@ namespace Kingdoms.Game
                 foreach (Cell cell in cells) sum += cell.Matrices.Count;
                 return sum;
             }
+        }
+
+        /// <summary>Meshes and materials of a prefab with LODs. The caller sets the ranges.</summary>
+        public static Kind KindOf(string id, GameObject prefab, float[] instances)
+        {
+            MeshRenderer[] lods = prefab.GetComponentsInChildren<MeshRenderer>(true).OrderBy(r => r.name).ToArray();
+            var starts = new List<int>();
+            var materials = new List<Material>();
+            foreach (MeshRenderer lod in lods)
+            {
+                starts.Add(materials.Count);
+                materials.AddRange(lod.sharedMaterials);
+            }
+            return new Kind
+            {
+                id = id,
+                lods = lods.Select(r => r.GetComponent<MeshFilter>().sharedMesh).ToArray(),
+                materials = materials.ToArray(),
+                materialStart = starts.ToArray(),
+                instances = instances,
+            };
         }
 
         public void Rebuild()
