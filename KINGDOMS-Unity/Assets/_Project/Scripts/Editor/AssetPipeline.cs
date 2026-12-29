@@ -19,6 +19,7 @@ namespace Kingdoms.Editor
         public const string Root = "Assets/_Project/";
         public const string Imported = Root + "Models/Workshop/";
         public const string MaterialFolder = Root + "Materials/";
+        public const string ThirdParty = Root + "ThirdParty/";
         public const string PrefabFolder = Root + "Prefabs/";
         public const string LibraryPath = Root + "Settings/GameLibrary.asset";
 
@@ -128,6 +129,16 @@ namespace Kingdoms.Editor
                 material.SetFloat("_Wind", Wind(entry.name));
                 if (entry.mask) material.EnableKeyword("_ALPHATEST_ON");
                 else material.DisableKeyword("_ALPHATEST_ON");
+                bool ground = entry.name == "M_Terrain_Milestone" || entry.name == "M_GrassFar";
+                material.SetFloat("_Detail", ground ? 1 : 0);
+                if (ground)
+                {
+                    material.EnableKeyword("_DETAIL");
+                    material.SetTexture("_DetailMap", AssetDatabase.LoadAssetAtPath<Texture2D>(ThirdParty + "Textures/GrassDetail_BC.jpg"));
+                    material.SetTexture("_DetailNormal", AssetDatabase.LoadAssetAtPath<Texture2D>(ThirdParty + "Textures/GrassDetail_N.jpg"));
+                    material.SetFloat("_DetailMean", 0.2442f);
+                    material.SetFloat("_DetailTile", 3.1f);
+                }
                 material.renderQueue = entry.mask ? 2450 : 2000;
                 material.enableInstancing = true;
                 EditorUtility.SetDirty(material);
@@ -357,10 +368,23 @@ namespace Kingdoms.Editor
     /// <summary>Import settings of workshop textures and models.</summary>
     internal sealed class WorkshopImport : AssetPostprocessor
     {
+        private void OnPreprocessAudio()
+        {
+            var importer = (AudioImporter)assetImporter;
+            bool isLong = assetPath.Contains("/Music/") || assetPath.Contains("/Ambience/");
+            AudioImporterSampleSettings settings = importer.defaultSampleSettings;
+            settings.loadType = isLong ? AudioClipLoadType.Streaming : AudioClipLoadType.DecompressOnLoad;
+            settings.compressionFormat = isLong ? AudioCompressionFormat.Vorbis : AudioCompressionFormat.ADPCM;
+            settings.quality = 0.6f;
+            importer.defaultSampleSettings = settings;
+            importer.loadInBackground = isLong;
+        }
+
         private void OnPreprocessTexture()
         {
-            if (!assetPath.StartsWith(AssetPipeline.Imported)) return;
             var importer = (TextureImporter)assetImporter;
+            if (assetPath.StartsWith(AssetPipeline.ThirdParty) && assetPath.EndsWith("_N.jpg")) importer.textureType = TextureImporterType.NormalMap;
+            if (!assetPath.StartsWith(AssetPipeline.Imported)) return;
             string file = Path.GetFileNameWithoutExtension(assetPath);
             if (assetPath.Contains("/icons/"))
             {

@@ -17,6 +17,7 @@ try {
   for (const asset of wanted) {
     await page.evaluate(`window.workshop.show('${asset.id}', 0, { frame: true })`);
     if (asset.figure) await page.evaluate("window.workshop.pose('Idle', 0.1)");
+    await page.waitFor('window.workshop.loadingTextures() === 0');
     await page.sleep(140);
     const data = await page.evaluate("window.workshop.renderer.domElement.toDataURL('image/png')");
     writeFileSync(path.join(folder, `${asset.id}.png`), Buffer.from(data.split(',')[1], 'base64'));

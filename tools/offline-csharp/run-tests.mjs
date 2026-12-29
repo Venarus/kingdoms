@@ -31,7 +31,8 @@ function build(name) {
   const module = modules.get(name);
   if (!module) throw new Error(`Unknown assembly reference: ${name}`);
   const isTest = module.definition.defineConstraints.includes('UNITY_INCLUDE_TESTS');
-  if (!isTest && !module.definition.noEngineReferences) return;
+  // Only engine-free assemblies and their EditMode tests run here.
+  if (isTest ? !module.definition.includePlatforms.includes('Editor') : !module.definition.noEngineReferences) return;
   const references = module.definition.references.filter((r) => r.startsWith('Kingdoms.'));
   references.forEach(build);
   const sources = files.filter((f) => f.endsWith('.cs') && f.startsWith(module.folder + path.sep));

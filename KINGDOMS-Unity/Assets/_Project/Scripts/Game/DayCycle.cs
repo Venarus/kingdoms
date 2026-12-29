@@ -40,13 +40,13 @@ namespace Kingdoms.Game
             var dusk = new Color(1, 0.62f, 0.36f);
             var moon = new Color(0.55f, 0.68f, 0.95f);
             sun.color = day ? Color.Lerp(dusk, noon, light) : moon;
-            sun.intensity = day ? Mathf.Lerp(0.7f, 1.9f, light) : 0.55f;
+            sun.intensity = day ? Mathf.Lerp(0.9f, 1.9f, light) : 0.95f;
             Color skyDay = new Color(0.56f, 0.66f, 0.8f);
-            Color skyNight = new Color(0.17f, 0.22f, 0.36f);
+            Color skyNight = new Color(0.3f, 0.37f, 0.56f);
             float warmth = Mathf.SmoothStep(0, 1, light);
             RenderSettings.ambientSkyColor = Color.Lerp(skyNight, skyDay, warmth);
-            RenderSettings.ambientEquatorColor = Color.Lerp(new Color(0.2f, 0.2f, 0.27f), new Color(0.58f, 0.58f, 0.55f), warmth);
-            RenderSettings.ambientGroundColor = Color.Lerp(new Color(0.1f, 0.1f, 0.12f), new Color(0.32f, 0.31f, 0.24f), warmth);
+            RenderSettings.ambientEquatorColor = Color.Lerp(new Color(0.3f, 0.32f, 0.42f), new Color(0.58f, 0.58f, 0.55f), warmth);
+            RenderSettings.ambientGroundColor = Color.Lerp(new Color(0.18f, 0.19f, 0.24f), new Color(0.32f, 0.31f, 0.24f), warmth);
             Color fog = Color.Lerp(new Color(0.12f, 0.16f, 0.25f), day && light < 0.6f ? new Color(0.86f, 0.7f, 0.56f) : new Color(0.72f, 0.79f, 0.85f), warmth);
             RenderSettings.fogColor = fog;
             if (Camera.main != null) Camera.main.backgroundColor = fog;

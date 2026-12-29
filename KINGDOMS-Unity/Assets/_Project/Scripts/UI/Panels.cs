@@ -514,6 +514,7 @@ namespace Kingdoms.UI
 
         private static void Issue(CommandType type, int a = 0, int b = 0)
         {
+            if (type == CommandType.Buy || type == CommandType.Sell) AudioDirector.Play(Sound.Coin);
             Session.Issue(new Command { Type = type, A = a, B = b });
         }
 

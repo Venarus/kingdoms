@@ -14,6 +14,8 @@ namespace Kingdoms.Tests.EditMode
         public bool IsWater(double x, double z) => x > 80;
 
         public bool IsBlocked(double x, double z) => false;
+
+        public bool IsReserved(double x, double z) => false;
     }
 
     internal static class TestWorld

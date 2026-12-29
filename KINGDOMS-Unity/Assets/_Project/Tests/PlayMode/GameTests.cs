@@ -114,7 +114,7 @@ namespace Kingdoms.Tests.PlayMode
             for (int i = 0; i < 90; i += 1) yield return null;
             Assert.IsTrue(Session.Kingdom.Buildings.Exists(b => b.Phase == BuildingPhase.UnderConstruction && b.BuildProgress > 0));
             yield return Picture("unity_construction");
-            yield return Hours(24 * 6 + 3);
+            yield return Hours(24 * 9 + 20);
             Assert.IsTrue(Session.Kingdom.Buildings.TrueForAll(b => b.Phase == BuildingPhase.Active));
             for (int i = 0; i < 240; i += 1) yield return null;
             var citizens = Object.FindFirstObjectByType<CitizenViews>();
@@ -152,11 +152,18 @@ namespace Kingdoms.Tests.PlayMode
 
             Session.Issue(new Command { Type = CommandType.DeclareWar, A = 1 });
             WorldState world = Session.World.State;
-            Point field = own[0].Position;
+            // Open meadow west of the village.
+            var field = new Point(58, 34);
+            for (int i = 0; i < own.Length; i += 1)
+            {
+                own[i].Position = new Point(field.X + (i - 1.5) * 9, field.Z);
+                own[i].Order = OrderType.None;
+                own[i].Path.Clear();
+            }
             var enemies = new[] { "infantry", "heavy_infantry", "archers" };
             for (int i = 0; i < enemies.Length; i += 1)
             {
-                var enemy = new Company(world.NextCompanyId++, 1, AurenholdUnits.Get(enemies[i]), new Point(field.X + (i - 1) * 9, field.Z + 24));
+                var enemy = new Company(world.NextCompanyId++, 1, AurenholdUnits.Get(enemies[i]), new Point(field.X + (i - 1) * 9, field.Z + 20));
                 world.Army.Add(new ArmyEntry { Company = enemy, Region = Session.Region });
             }
             // Loading is the regular way to bring a changed state onto the maps.

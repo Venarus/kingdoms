@@ -15,6 +15,11 @@ Shader "KINGDOMS/Surface"
         [Toggle(_ALPHATEST_ON)] _AlphaClip("Alpha test", Float) = 0
         _Cutoff("Cutoff", Range(0, 1)) = 0.5
         _Wind("Wind sway in metres", Float) = 0
+        [Toggle(_DETAIL)] _Detail("Ground detail", Float) = 0
+        _DetailMap("Ground detail colour", 2D) = "grey" {}
+        [Normal] _DetailNormal("Ground detail normal", 2D) = "bump" {}
+        _DetailMean("Mean brightness of the detail", Float) = 0.2
+        _DetailTile("Metres per repeat", Float) = 3
         _BuildHeight("Visible up to this world height", Float) = 100000
         [Enum(UnityEngine.Rendering.CullMode)] _Cull("Cull", Float) = 2
     }
@@ -30,6 +35,8 @@ Shader "KINGDOMS/Surface"
         TEXTURE2D(_BaseMap); SAMPLER(sampler_BaseMap);
         TEXTURE2D(_BumpMap); SAMPLER(sampler_BumpMap);
         TEXTURE2D(_MaskMap); SAMPLER(sampler_MaskMap);
+        TEXTURE2D(_DetailMap); SAMPLER(sampler_DetailMap);
+        TEXTURE2D(_DetailNormal);
 
         CBUFFER_START(UnityPerMaterial)
             float4 _BaseMap_ST;
@@ -42,6 +49,9 @@ Shader "KINGDOMS/Surface"
             float _Wind;
             float _BuildHeight;
             float _AlphaClip;
+            float _Detail;
+            float _DetailMean;
+            float _DetailTile;
             float _Cull;
         CBUFFER_END
 
@@ -82,6 +92,7 @@ Shader "KINGDOMS/Surface"
             #pragma vertex Vertex
             #pragma fragment Fragment
             #pragma shader_feature_local _ALPHATEST_ON
+            #pragma shader_feature_local_fragment _DETAIL
             #pragma multi_compile _ _MAIN_LIGHT_SHADOWS _MAIN_LIGHT_SHADOWS_CASCADE _MAIN_LIGHT_SHADOWS_SCREEN
             #pragma multi_compile _ _ADDITIONAL_LIGHTS
             #pragma multi_compile_fragment _ _SHADOWS_SOFT
@@ -126,6 +137,16 @@ Shader "KINGDOMS/Surface"
                 ClipSurface(base.a, input.positionWS.y);
                 half3 mask = SAMPLE_TEXTURE2D(_MaskMap, sampler_MaskMap, input.uv).rgb;
                 half3 normalTS = UnpackNormalScale(SAMPLE_TEXTURE2D(_BumpMap, sampler_BumpMap, input.uv), _BumpScale);
+
+                #if defined(_DETAIL)
+                // Two scales of a photographed lawn keep the ground crisp up close and hide the repeat.
+                float2 ground = input.positionWS.xz / _DetailTile;
+                half fade = saturate(1.15 - distance(input.positionWS, _WorldSpaceCameraPos) / 150);
+                half fine = Luminance(SAMPLE_TEXTURE2D(_DetailMap, sampler_DetailMap, ground).rgb) / _DetailMean;
+                half coarse = Luminance(SAMPLE_TEXTURE2D(_DetailMap, sampler_DetailMap, ground * 0.23 + 0.37).rgb) / _DetailMean;
+                base.rgb *= lerp(1, clamp(fine * (0.55 + 0.45 * coarse), 0.35, 1.9), fade * 0.72);
+                normalTS.xy += UnpackNormalScale(SAMPLE_TEXTURE2D(_DetailNormal, sampler_DetailMap, ground), 1).xy * fade * 0.8;
+                #endif
 
                 half3 normalWS = normalize(input.normalWS);
                 normalWS = IS_FRONT_VFACE(face, normalWS, -normalWS);

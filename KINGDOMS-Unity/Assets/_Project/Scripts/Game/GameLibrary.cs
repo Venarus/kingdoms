@@ -27,6 +27,8 @@ namespace Kingdoms.Game
         /// <summary>Footprints of castle and landmarks: x, z, size x, size z, yaw in degrees.</summary>
         public List<LandmarkRect> landmarks = new List<LandmarkRect>();
         public List<LandmarkRect> bridges = new List<LandmarkRect>();
+        /// <summary>Open places: x, z and radius.</summary>
+        public List<Vector3> squares = new List<Vector3>();
         public Vector2 playerStart;
         public Vector2 villageCentre;
 
@@ -80,6 +82,7 @@ namespace Kingdoms.Game
             var terrain = new MapTerrain(values, file.cells, file.size, file.waterLevel);
             foreach (LandmarkRect rect in landmarks) terrain.Landmarks.Add(rect.ToRect());
             foreach (LandmarkRect rect in bridges) terrain.Bridges.Add(rect.ToRect());
+            foreach (Vector3 square in squares) terrain.Squares.Add((new Core.Point(square.x, square.y), square.z));
             return terrain;
         }
     }

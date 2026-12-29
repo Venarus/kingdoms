@@ -59,6 +59,9 @@ namespace Kingdoms.World
 
         public List<GroundRect> Bridges { get; } = new List<GroundRect>();
 
+        /// <summary>Centre and radius of places that stay open.</summary>
+        public List<(Point Centre, double Radius)> Squares { get; } = new List<(Point, double)>();
+
         public double HalfSize => size / 2 - 4;
 
         public double WaterLevel => water;
@@ -107,6 +110,15 @@ namespace Kingdoms.World
             }
             return false;
         }
+
+        public bool IsReserved(double x, double z)
+        {
+            foreach ((Point centre, double radius) in Squares)
+            {
+                if (centre.DistanceTo(new Point(x, z)) < radius) return true;
+            }
+            return false;
+        }
     }
 
     /// <summary>Gentle generated land for kingdoms whose own map does not exist yet.</summary>
@@ -132,5 +144,7 @@ namespace Kingdoms.World
         public bool IsWater(double x, double z) => false;
 
         public bool IsBlocked(double x, double z) => false;
+
+        public bool IsReserved(double x, double z) => false;
     }
 }

@@ -29,9 +29,9 @@ namespace Kingdoms.Editor
         {
             var template = AssetDatabase.LoadAssetAtPath<UniversalRenderPipelineAsset>(Settings + "PC_RPAsset.asset");
             if (template == null) throw new InvalidOperationException("PC_RPAsset is missing.");
-            UniversalRenderPipelineAsset low = Level(template, "Low", 60, 1, 1024, 0.8f, false);
-            UniversalRenderPipelineAsset medium = Level(template, "Medium", 130, 3, 2048, 1, true);
-            UniversalRenderPipelineAsset high = Level(template, "High", 210, 4, 4096, 1, true);
+            UniversalRenderPipelineAsset low = Level(template, "Low", 110, 2, 2048, 0.8f, false);
+            UniversalRenderPipelineAsset medium = Level(template, "Medium", 250, 4, 4096, 1, true);
+            UniversalRenderPipelineAsset high = Level(template, "High", 330, 4, 4096, 1, true);
 
             var quality = new SerializedObject(AssetDatabase.LoadAllAssetsAtPath("ProjectSettings/QualitySettings.asset")[0]);
             SerializedProperty levels = quality.FindProperty("m_QualitySettings");

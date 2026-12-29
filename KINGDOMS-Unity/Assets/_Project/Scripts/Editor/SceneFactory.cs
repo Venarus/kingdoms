@@ -205,16 +205,16 @@ namespace Kingdoms.Editor
         {
             string path = AssetPipeline.Root + "Settings/Look.asset";
             var profile = AssetDatabase.LoadAssetAtPath<VolumeProfile>(path);
-            if (profile == null)
+            if (profile != null) AssetDatabase.DeleteAsset(path);
             {
                 profile = ScriptableObject.CreateInstance<VolumeProfile>();
                 AssetDatabase.CreateAsset(profile, path);
                 Tonemapping tone = profile.Add<Tonemapping>(true);
                 tone.mode.Override(TonemappingMode.ACES);
                 ColorAdjustments color = profile.Add<ColorAdjustments>(true);
-                color.postExposure.Override(0.35f);
-                color.contrast.Override(4);
-                color.saturation.Override(4);
+                color.postExposure.Override(0.55f);
+                color.contrast.Override(-8);
+                color.saturation.Override(-9);
                 Bloom bloom = profile.Add<Bloom>(true);
                 bloom.threshold.Override(1.15f);
                 bloom.intensity.Override(0.25f);
@@ -231,10 +231,22 @@ namespace Kingdoms.Editor
         private static void CreateGame(GameLibrary library, Camera view, Light sun, ScatterField[] fields)
         {
             library.villageCentre = new Vector2(0, 44);
+            library.squares.Clear();
+            library.squares.Add(new Vector3(0, 44, 12.5f));
+            library.squares.Add(new Vector3(0, -40, 25));
             library.playerStart = FindStart(library);
             var game = new GameObject("Game");
             game.AddComponent<GameSession>().Configure(library);
             game.AddComponent<Game.Selection>();
+            game.AddComponent<ScreenshotTour>();
+            string sounds = AssetPipeline.ThirdParty;
+            AudioClip Clip(string file) => AssetDatabase.LoadAssetAtPath<AudioClip>(sounds + file);
+            new GameObject("Audio").AddComponent<AudioDirector>().Configure(
+                new[] { Clip("Music/BardsTale.mp3"), Clip("Music/OldTowerInn.mp3") },
+                Clip("Music/Battle.mp3"),
+                Clip("Music/Victory.mp3"),
+                Clip("Ambience/Forest.mp3"),
+                AssetDatabase.FindAssets("t:AudioClip", new[] { sounds + "Sounds" }).Select(g => AssetDatabase.LoadAssetAtPath<AudioClip>(AssetDatabase.GUIDToAssetPath(g))).ToArray());
             new GameObject("Buildings").AddComponent<BuildingViews>().Configure(fields);
             new GameObject("Citizens").AddComponent<CitizenViews>();
             new GameObject("Companies").AddComponent<CompanyViews>();

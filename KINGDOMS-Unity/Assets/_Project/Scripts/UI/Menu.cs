@@ -46,6 +46,8 @@ namespace Kingdoms.UI
                 Ui.Box("row", Ui.Button("Host for 2", () => Host(2)), Ui.Button("Host for 4", () => Host(4)), Ui.Button("Join", Join)),
                 Ui.Text("Settings", "section"),
                 Ui.Box("between", quality, Ui.Box("row", Ui.Button("Lower", () => ChangeQuality(-1)), Ui.Button("Higher", () => ChangeQuality(1)))),
+                Volume("Music", () => AudioDirector.Instance.MusicVolume, v => AudioDirector.Instance.SetVolumes(v, AudioDirector.Instance.EffectVolume)),
+                Volume("Sounds", () => AudioDirector.Instance.EffectVolume, v => AudioDirector.Instance.SetVolumes(AudioDirector.Instance.MusicVolume, v)),
                 edge,
                 full,
                 Ui.Button("Quit to desktop", Application.Quit),
@@ -108,6 +110,17 @@ namespace Kingdoms.UI
         {
             GameSession.Instance.StartNew(System.Environment.TickCount & 0x7fffffff);
             hud.ToggleMenu();
+        }
+
+        private static Slider Volume(string text, System.Func<float> read, System.Action<float> write)
+        {
+            var slider = new Slider(text, 0, 1);
+            if (AudioDirector.Instance != null) slider.value = read();
+            slider.RegisterValueChangedCallback(e =>
+            {
+                if (AudioDirector.Instance != null) write(e.newValue);
+            });
+            return slider;
         }
 
         private void Host(int players)

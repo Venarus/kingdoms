@@ -180,6 +180,8 @@ namespace Kingdoms.AI
                 // Another court comes first each time, so nobody is asked again and again.
                 Realm other = State.Realms[(i + State.Day / 4 + realm.Id) % count];
                 if (other.Id == realm.Id || State.Diplomacy.Proposals.Exists(p => p.FromId == realm.Id && p.ToId == other.Id)) continue;
+                // People are not bothered with the same offer all the time.
+                if (other.Ai == null && (State.Day / 4 + realm.Id) % 5 != 0) continue;
                 TreatyType? wish = Wish(realm, other);
                 if (wish == null || DiplomacySystem.Obstacle(State.Diplomacy, wish.Value, realm.Id, other.Id) != null) continue;
                 // An envoy only travels when the own court would sign as well.

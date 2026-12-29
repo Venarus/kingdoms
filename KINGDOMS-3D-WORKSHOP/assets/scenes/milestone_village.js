@@ -111,13 +111,14 @@ function sampledField(cells, evaluate) {
 // Trodden earth around houses, stalls and the barnyard.
 function yardAmount(x, z) {
   let amount = 0;
-  for (const [, hx, hz, target, radius] of HOUSES) {
+  for (const [asset, hx, hz, target, radius] of HOUSES) {
+    const strength = /Inn|Wealthy|Chapel/.test(asset) ? 1 : 0.46;
     const reach = radius * 0.95;
     const dx = target[0] - hx;
     const dz = target[1] - hz;
     const size = Math.hypot(dx, dz);
     const d = Math.hypot(x - hx - (dx / size) * radius * 0.45, z - hz - (dz / size) * radius * 0.45);
-    amount = Math.max(amount, smooth(reach + 1.6, reach - 1.8, d));
+    amount = Math.max(amount, strength * smooth(reach + 1.6, reach - 1.8, d));
   }
   return amount;
 }

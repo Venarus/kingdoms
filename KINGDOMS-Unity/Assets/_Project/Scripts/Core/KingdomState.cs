@@ -253,5 +253,8 @@ namespace Kingdoms.Core
 
         /// <summary>True where the castle, landmarks or other fixed objects stand.</summary>
         bool IsBlocked(double x, double z);
+
+        /// <summary>True on squares and courtyards: people walk there, but nobody may build.</summary>
+        bool IsReserved(double x, double z);
     }
 }

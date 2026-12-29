@@ -164,6 +164,8 @@ namespace Kingdoms.Tests.EditMode
             map.Landmarks.Add(new GroundRect(-14, -10, 10, 2, System.Math.PI / 2));
             Assert.IsTrue(map.IsBlocked(-14, -6));
             Assert.IsFalse(map.IsBlocked(-10, -10));
+            map.Squares.Add((new Point(-16, 12), 3));
+            Assert.IsTrue(map.IsReserved(-15, 12) && !map.IsBlocked(-15, 12) && !map.IsReserved(-12, 12));
         }
 
         [Test]

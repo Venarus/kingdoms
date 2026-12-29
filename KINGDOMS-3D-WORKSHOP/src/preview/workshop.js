@@ -366,7 +366,7 @@ window.workshop = {
     window.removeEventListener('resize', resize);
     this.icons = true;
   },
-  show, camera, controls, renderer, state, play, frozen: false,
+  show, camera, controls, renderer, state, play, loadingTextures, frozen: false,
   // Shows one moment of a clip, for contact sheets.
   pose(name, t) {
     this.frozen = true;

@@ -95,6 +95,7 @@ namespace Kingdoms.Game
             var ids = new List<int>(Companies.Ids);
             if (ids.Count == 0) return;
             if (ids.Count > Multiplayer.Command.MaxCompanies) ids.RemoveRange(Multiplayer.Command.MaxCompanies, ids.Count - Multiplayer.Command.MaxCompanies);
+            AudioDirector.Play(Sound.Order);
             GameSession.Instance.Issue(new Command { Type = type, A = a, X = x, Z = z, Companies = ids.ToArray() });
         }
 
@@ -186,6 +187,7 @@ namespace Kingdoms.Game
             foreach (Renderer item in ghost.GetComponentsInChildren<Renderer>()) item.SetPropertyBlock(ghostColor);
             if (!mouse.leftButton.wasPressedThisFrame || PlacementState != PlacementResult.Allowed) return;
             string id = Placing;
+            AudioDirector.Play(Sound.Place);
             session.Issue(new Command { Type = CommandType.Place, Text = id, X = ghostPoint.x, Z = ghostPoint.z, A = turned ? 1 : 0 });
             // Shift keeps placing the same building.
             if (keyboard == null || !keyboard.shiftKey.isPressed) CancelPlacing();

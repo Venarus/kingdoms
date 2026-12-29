@@ -59,6 +59,7 @@ namespace Kingdoms.UI
         public void Toggle(string panel)
         {
             open = open == panel ? null : panel;
+            AudioDirector.Play(Sound.Page);
             signature = string.Empty;
             side.style.display = open == null ? DisplayStyle.None : DisplayStyle.Flex;
             foreach (KeyValuePair<string, Button> tab in tabs) tab.Value.EnableInClassList("on", tab.Key == open);
@@ -119,11 +120,10 @@ namespace Kingdoms.UI
         {
             root = GetComponent<UIDocument>().rootVisualElement;
             root.styleSheets.Add(style);
-            var font = Font.CreateDynamicFontFromOSFont(new[] { "Georgia", "Palatino Linotype", "Times New Roman" }, 32);
-            if (font != null) root.style.unityFontDefinition = FontDefinition.FromFont(font);
             panels = new Panels(this);
             Build();
             GameSession.Instance.WorldChanged += OnWorldChanged;
+            ScreenshotTour.TogglePanel = Toggle;
             if (Selection.Instance != null) Selection.Instance.PointerOverInterface = PointerOverInterface;
             Refresh();
         }

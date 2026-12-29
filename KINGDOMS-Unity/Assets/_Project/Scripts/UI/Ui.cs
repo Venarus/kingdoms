@@ -30,7 +30,11 @@ namespace Kingdoms.UI
 
         public static Button Button(string text, Action action, string classes = "", bool enabled = true)
         {
-            var button = new Button(action) { text = text };
+            var button = new Button(() =>
+            {
+                AudioDirector.Play(Sound.Click);
+                action();
+            }) { text = text };
             button.ClearClassList();
             button.AddToClassList("button");
             Style(button, classes);
