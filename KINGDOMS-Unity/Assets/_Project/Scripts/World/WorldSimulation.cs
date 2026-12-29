@@ -39,7 +39,7 @@ namespace Kingdoms.World
             foreach (Realm realm in state.Realms) Attach(realm);
             foreach (ArmyEntry entry in state.Army)
             {
-                if (entry.TravelHours == 0) companies[entry.Region].Add(entry.Company);
+                if (entry.TravelHours == 0) Enter(entry.Region, entry.Company);
             }
         }
 
@@ -141,7 +141,7 @@ namespace Kingdoms.World
             int waiting = companies[realm.Region].FindAll(c => c.OwnerId == realmId).Count;
             company.Position = new Point(company.Position.X + (waiting % 5 - 2) * 8, company.Position.Z + waiting / 5 * 7);
             State.Army.Add(new ArmyEntry { Company = company, Region = realm.Region });
-            companies[realm.Region].Add(company);
+            Enter(realm.Region, company);
             return result;
         }
 
@@ -210,6 +210,13 @@ namespace Kingdoms.World
                 Neighbours = Eldoria.AreNeighbours(realm.Region, other.Region),
                 EnvoySkill = DynastySystem.Skill(other.Dynasty, Seat.Chancellor),
             };
+        }
+
+        // Always in the order of ids, so a loaded or joined game computes battles in the same order.
+        private void Enter(RegionId region, Company company)
+        {
+            companies[region].Add(company);
+            companies[region].Sort((a, b) => a.Id.CompareTo(b.Id));
         }
 
         // ---- time ----------------------------------------------------------
@@ -287,7 +294,7 @@ namespace Kingdoms.World
             }
             entry.Company.Position = spot;
             entry.Company.Facing = Math.PI;
-            companies[entry.Region].Add(entry.Company);
+            Enter(entry.Region, entry.Company);
             Realm owner = State.OwnerOf(entry.Region);
             if (owner != null && State.Diplomacy.AtWar(owner.Id, entry.Company.OwnerId)) State.Tell(owner.Id, $"Enemy {entry.Company.Definition.DisplayName.ToLowerInvariant()} of {State.Find(entry.Company.OwnerId).Name} have crossed the border of {owner.Name}.");
         }
