@@ -210,7 +210,7 @@ export const props = [
         for (let i = 0; i < steps; i += 1) {
           const [x1, y1] = crest[i];
           const [x0, y0] = crest[i + 1];
-          beam(b, 'M_AUR_StoneWall', [x0, y0 + 0.36, half - 0.16], [x1, y1 + 0.36, half - 0.16], 0.72, 0.36, { bevel: 0, skip: ['-y', '+y'], tint: shade(0.95) });
+          beam(b, 'M_AUR_StoneWall', [x0, y0 + 0.36, half - 0.16], [x1, y1 + 0.36, half - 0.16], 0.72, 0.36, { bevel: 0, grain: 'x', skip: ['-y', '+y'], tint: shade(0.95) });
           beam(b, 'M_AUR_StoneBlock', [x0, y0 + 0.78, half - 0.16], [x1, y1 + 0.78, half - 0.16], 0.13, 0.48, { bevel: 0.03, tint: vary(b, 0.9, 0.08) });
         }
         box(b, 'M_AUR_StoneWall', [1, 3.3, 0.6], [0, -1.1, half + 0.25], { bevel: 0.1, tint: shade(0.9), skip: ['-z', '-y'] });

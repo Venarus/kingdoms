@@ -22,7 +22,7 @@ Files: `exports/glb/<id>.glb`, shared textures in `exports/textures`.
 | `SM_AUR_Blacksmith_A` | Smithy with open forge | building | 9.0 x 6.6 x 7.2 | 12962 / 1658 / 594 | 12 | pass |
 | `SM_AUR_Barn_A` | Timber barn | building | 12.9 x 8.1 x 9.3 | 6184 / 1040 / 410 | 6 | pass |
 | `SM_AUR_Chapel_A` | Village chapel with spire | building | 8.4 x 20.8 x 15.2 | 32738 / 4772 / 960 | 11 | pass |
-| `SM_AUR_Windmill_A` | Tower windmill | building | 11.3 x 15.5 x 7.4 | 10770 / 2772 / 616 | 10 | pass |
+| `SM_AUR_Windmill_A` | Tower windmill | building | 11.3 x 15.5 x 7.4 | 10920 / 2822 / 666 | 10 | pass |
 | `SM_Barrel_A` | Barrel | prop | 0.7 x 0.9 x 0.7 | 518 / 296 / 78 | 2 | pass |
 | `SM_Crate_A` | Crate | prop | 0.8 x 0.8 x 0.8 | 540 / 156 / 12 | 2 | pass |
 | `SM_Fence_3m` | Split-rail fence, 3 m | prop | 3.2 x 1.1 x 0.2 | 220 / 60 / 60 | 1 | pass |

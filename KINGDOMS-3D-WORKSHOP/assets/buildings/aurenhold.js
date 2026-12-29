@@ -269,7 +269,11 @@ export const buildings = [
     }
     b.at({ z: 2.93 }, () => doorUnit(b, { x: 0, y: 0.35, w: 1.15, h: 2.15, arch: 'round' }, { z: 0.14, reveal: 0.05, style: 'stone' }));
     for (const [a, y, r] of [[1.6, 2.6, 2.68], [-1.6, 2.6, 2.68], [0, 6.7, 2.26], [2.4, 6.7, 2.26], [-2.4, 6.7, 2.26]]) {
-      b.at({ ry: a }, () => windowUnit(b, { x: 0, y, w: 0.65, h: 0.95, arch: 'segment' }, { z: r + 0.07, reveal: 0.04, style: 'stone' }));
+      b.at({ ry: a }, () => {
+        // Block that ties the flat window to the round, tapering wall.
+        box(b, 'M_AUR_StoneBlock', [1.1, 1.2, 0.5], [0, y + 0.45, r - 0.235], { bevel: 0.02, skip: ['-z'] });
+        windowUnit(b, { x: 0, y, w: 0.65, h: 0.95, arch: 'segment' }, { z: r + 0.06, reveal: 0.04, style: 'stone' });
+      });
     }
     lathe(b, 'M_Timber', [[2.1, 8.92], [2.3, 9], [2.3, 9.2], [2.05, 9.25]], { segments: seg });
     spireRoof(b, { material: 'M_AUR_Slate', sides: 16, soffitRadius: 1.9, profile: [[2.45, 9.15], [2.05, 10.2], [1.3, 11.2], [0.05, 11.9]] });

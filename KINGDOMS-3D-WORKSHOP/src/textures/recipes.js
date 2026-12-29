@@ -234,7 +234,7 @@ const bark = (u, v) => {
   const plate = smooth(0.04, 0.3, ridge);
   const grain = fbm(u, v, 50, 20, 3, 903);
   const moss = smooth(0.62, 0.8, fbm(u, v, 5, 5, 4, 904));
-  let color = mixColor([0.13, 0.1, 0.075], [0.39, 0.32, 0.25], plate * 0.8 + grain * 0.25);
+  let color = mixColor([0.21, 0.165, 0.125], [0.37, 0.305, 0.24], plate * 0.75 + grain * 0.25);
   color = mixColor(color, [0.25, 0.29, 0.14], moss * 0.45);
   return { c: color, h: plate * 0.8 + grain * 0.2, r: 0.93, m: 0 };
 };
@@ -243,7 +243,7 @@ const rock = (u, v) => {
   const broad = fbm(u, v, 4, 6, 6, 1001);
   const strata = fbm(u + broad * 0.1, v + broad * 0.12, 3, 22, 4, 1002);
   const web = worley(u + broad * 0.09, v + strata * 0.06, 5, 7, 1003);
-  const crack = 1 - smooth(0.01, 0.07, web.border);
+  const crack = (1 - smooth(0.0, 0.05, web.border)) * smooth(0.38, 0.62, fbm(u, v, 7, 7, 3, 1006)) * 0.75;
   const grain = fbm(u, v, 70, 70, 3, 1004);
   const lichen = smooth(0.6, 0.74, fbm(u, v, 8, 8, 5, 1005));
   let color = mixColor([0.34, 0.32, 0.29], [0.6, 0.57, 0.51], broad * 0.6 + strata * 0.45);
