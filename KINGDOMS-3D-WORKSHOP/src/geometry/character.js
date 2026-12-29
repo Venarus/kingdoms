@@ -326,7 +326,8 @@ export function backpack(f, tint = [0.72, 0.62, 0.45]) {
 // ---- horse -----------------------------------------------------------------
 export function drawHorse(f, { coat = [0.33, 0.2, 0.12], mane = [0.1, 0.07, 0.05], cloth = null }) {
   const { b } = f;
-  const sides = f.sides + 2;
+  const far = b.lod === 2;
+  const sides = far ? f.sides + 1 : f.sides + 2;
   // Barrel as rings along Z, from front to back.
   const loft = (material, rows, tint, options = {}) => {
     b.surface(material, sides, rows.length - 1, (i, j) => {
@@ -340,13 +341,14 @@ export function drawHorse(f, { coat = [0.33, 0.2, 0.12], mane = [0.1, 0.07, 0.05
     box(b, 'M_Leather', [0.36, 0.09, 0.5], [0, 1.57, 0.02], { bevel: 0.03, tint: [0.3, 0.17, 0.09] });
     for (const z of [-0.22, 0.27]) box(b, 'M_Leather', [0.3, 0.13, 0.07], [0, 1.64, z], { bevel: 0.03, tint: [0.3, 0.17, 0.09] });
     if (cloth) {
-      b.surface('M_Cloth', 10, 3, (i, j) => {
-        const a = -1.75 + (3.5 * i) / 10;
-        const z = 0.42 - j * 0.42;
+      const [across, along] = far ? [6, 1] : [10, 3];
+      b.surface('M_Cloth', across, along, (i, j) => {
+        const a = -1.75 + (3.5 * i) / across;
+        const z = 0.42 - (j * 1.26) / along;
         const drop = Math.max(0, Math.abs(a) - 1.2) * 0.42;
         return [Math.sin(a) * 0.3, 1.27 + Math.cos(a) * 0.315 - drop, z];
-      }, { tint: cloth, uv: (i, j) => [i * 0.12, j * 0.35] });
-      for (const s of [-1, 1]) box(b, 'M_Gold', [0.012, 0.16, 0.16], [s * 0.3, 1.14, -0.1], { bevel: 0.02, tint: [1, 1, 1] });
+      }, { tint: cloth, uv: (i, j) => [(i * 1.2) / across, (j * 1.05) / along] });
+      if (!far) for (const s of [-1, 1]) box(b, 'M_Gold', [0.012, 0.16, 0.16], [s * 0.3, 1.14, -0.1], { bevel: 0.02, tint: [1, 1, 1] });
     }
   });
   const body = f.index.get('body');
@@ -369,9 +371,9 @@ export function drawHorse(f, { coat = [0.33, 0.2, 0.12], mane = [0.1, 0.07, 0.05
       }, { wrapU: true, tint: coat.map((c) => c * 0.9), uv: (i, j) => [i * 0.05, j * 0.1] });
       for (const s of [-1, 1]) {
         beam(b, 'M_Coat', [s * 0.045, 0.1, -0.03], [s * 0.06, 0.23, -0.05], 0.045, 0.025, { bevel: 0.01, tint: coat });
-        box(b, 'M_Dark', [0.012, 0.022, 0.03], [s * 0.078, 0.05, 0.1], { bevel: 0.004, tint: [1, 1, 1] });
+        if (!far) box(b, 'M_Dark', [0.012, 0.022, 0.03], [s * 0.078, 0.05, 0.1], { bevel: 0.004, tint: [1, 1, 1] });
       }
-      for (const z of [0.3, 0.08]) box(b, 'M_Leather', [0.165, 0.2 - z * 0.2, 0.022], [0, 0, z], { bevel: 0.004, tint: [0.2, 0.12, 0.07] });
+      if (!far) for (const z of [0.3, 0.08]) box(b, 'M_Leather', [0.165, 0.2 - z * 0.2, 0.022], [0, 0, z], { bevel: 0.004, tint: [0.2, 0.12, 0.07] });
     });
   });
   f.rigid('tail', () => f.rings('M_Hair', [[0.62, 0.02, 0.02, 0, -1.02], [0.85, 0.07, 0.06, 0, -1.02], [1.2, 0.06, 0.055, 0, -0.97], [1.44, 0.035, 0.05, 0, -0.84]], mane));

@@ -15,6 +15,8 @@ namespace Kingdoms.UI
     [RequireComponent(typeof(UIDocument))]
     public sealed class Hud : MonoBehaviour
     {
+        private const int NewsShown = 4;
+
         private static readonly ResourceType[] ShownGoods =
         {
             ResourceType.Gold, ResourceType.Bread, ResourceType.Wheat, ResourceType.Wood, ResourceType.Stone, ResourceType.IronOre, ResourceType.IronIngot, ResourceType.Tools,
@@ -282,7 +284,7 @@ namespace Kingdoms.UI
             news.Clear();
             news.Add(Ui.Text("Chronicle", "section"));
             int shown = 0;
-            for (int i = world.News.Count - 1; i >= 0 && shown < 6; i -= 1)
+            for (int i = world.News.Count - 1; i >= 0 && shown < NewsShown; i -= 1)
             {
                 WorldNews item = world.News[i];
                 news.Add(Ui.Text($"Day {item.Day + 1}: {item.Text}", item.RealmId == GameSession.Player ? "news-line" : "news-line muted"));

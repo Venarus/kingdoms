@@ -26,8 +26,8 @@ namespace Kingdoms.Game
 
         public int Count => views.Count;
 
-        /// <summary>Models face +Z. The front looks to the south, where the camera starts.</summary>
-        public static float YawOf(bool turned) => turned ? 90 : 180;
+        /// <summary>Models face +Z, the side the camera starts on, so the player sees doors and signs.</summary>
+        public static float YawOf(bool turned) => turned ? 90 : 0;
 
         public void Configure(ScatterField[] fields)
         {

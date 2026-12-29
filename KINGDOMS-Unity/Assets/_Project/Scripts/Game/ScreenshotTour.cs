@@ -35,9 +35,10 @@ namespace Kingdoms.Game
             Directory.CreateDirectory(folder);
             QualitySettings.vSyncCount = 0;
             Application.targetFrameRate = -1;
-            View.EdgeScrolling = false;
             report.Add($"{SystemInfo.graphicsDeviceName}, {SystemInfo.processorType}, {Screen.width} x {Screen.height}, graphics {QualitySettings.names[QualitySettings.GetQualityLevel()]}");
             yield return new WaitForSecondsRealtime(3);
+            // The menu has applied the player's own setting by now; a pointer at the screen edge must not move the tour.
+            View.EdgeScrolling = false;
 
             KingdomState kingdom = Session.Kingdom;
             Building store = kingdom.Buildings.Find(b => b.IsWarehouse);
@@ -69,6 +70,9 @@ namespace Kingdoms.Game
                 yield return Shot("game_" + panel.ToLowerInvariant());
                 TogglePanel(panel);
             }
+            yield return Shot("game_night");
+            Session.World.RunHours((33 - (int)Session.Kingdom.HourOfDay) % 24);
+            yield return new WaitForSecondsRealtime(3);
             Company[] own = Session.World.CompaniesIn(Session.Region).Where(c => c.OwnerId == GameSession.Player).ToArray();
             if (own.Length > 0)
             {
@@ -78,6 +82,7 @@ namespace Kingdoms.Game
                 yield return Shot("game_army_selected");
             }
             Selection.Instance.Companies.Replace(new int[0]);
+            Selection.Instance.SelectBuilding(0);
             View.Rig.JumpTo(0, -5, 202, 205);
             yield return Shot("game_overview");
             yield return Measure("overview");

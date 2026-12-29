@@ -10,10 +10,12 @@ namespace Kingdoms.Game
     public sealed class CompanyViews : MonoBehaviour
     {
         private const float CorpseSeconds = 12;
+        private const int RingsPerCall = 500;
 
         private readonly Dictionary<int, View> views = new Dictionary<int, View>();
         private readonly List<(GameObject Body, float Until)> corpses = new List<(GameObject, float)>();
         private readonly List<Arrow> arrows = new List<Arrow>();
+        private readonly List<Matrix4x4> rings = new List<Matrix4x4>();
         private Mesh ringMesh;
         private Mesh arrowMesh;
         private Material ringMaterial;
@@ -62,7 +64,7 @@ namespace Kingdoms.Game
         private void Start()
         {
             GameSession.Instance.WorldChanged += Clear;
-            ringMesh = Ring(48);
+            ringMesh = Ring(24);
             arrowMesh = ArrowMesh();
             ringMaterial = new Material(GameSession.Instance.Library.ghost) { enableInstancing = true };
             ringMaterial.SetColor("_BaseColor", new Color(1, 0.78f, 0.32f, 0.85f));
@@ -207,16 +209,27 @@ namespace Kingdoms.Game
         private void DrawRings(GameSession session)
         {
             if (Selection.Instance == null) return;
+            rings.Clear();
             foreach (Company company in Selection.Instance.SelectedCompanies())
             {
-                if (!views.ContainsKey(company.Id)) continue;
-                float radius = Mathf.Max(2.6f, company.Soldiers * (company.Definition.Mounted ? 0.95f : 0.6f));
-                Vector3 centre = session.OnGround(company.Position.X, company.Position.Z);
-                Vector3 normal = new Vector3(
-                    session.OnGround(centre.x - 1, centre.z).y - session.OnGround(centre.x + 1, centre.z).y, 2,
-                    session.OnGround(centre.x, centre.z - 1).y - session.OnGround(centre.x, centre.z + 1).y);
-                Graphics.RenderMesh(new RenderParams(ringMaterial), ringMesh, 0, Matrix4x4.TRS(centre + Vector3.up * 0.12f, Quaternion.FromToRotation(Vector3.up, normal), new Vector3(radius, 1, radius)));
+                if (!views.TryGetValue(company.Id, out View view)) continue;
+                float radius = company.Definition.SiegeDamage > 1 ? 2.6f : company.Definition.Mounted ? 1.15f : 0.55f;
+                foreach (Soldier soldier in view.Soldiers) rings.Add(RingUnder(session, soldier.Position, radius));
             }
+            var look = new RenderParams(ringMaterial);
+            for (int start = 0; start < rings.Count; start += RingsPerCall)
+            {
+                Graphics.RenderMeshInstanced(look, ringMesh, 0, rings, Mathf.Min(RingsPerCall, rings.Count - start), start);
+            }
+        }
+
+        /// <summary>A ring lying on the slope under one soldier.</summary>
+        private static Matrix4x4 RingUnder(GameSession session, Vector3 place, float radius)
+        {
+            var normal = new Vector3(
+                session.OnGround(place.x - 1, place.z).y - session.OnGround(place.x + 1, place.z).y, 2,
+                session.OnGround(place.x, place.z - 1).y - session.OnGround(place.x, place.z + 1).y);
+            return Matrix4x4.TRS(place + Vector3.up * 0.07f, Quaternion.FromToRotation(Vector3.up, normal), new Vector3(radius, 1, radius));
         }
 
         private void Bury(Soldier soldier)
@@ -238,7 +251,7 @@ namespace Kingdoms.Game
             {
                 float a = i * Mathf.PI * 2 / segments;
                 points[i * 2] = new Vector3(Mathf.Sin(a), 0, Mathf.Cos(a));
-                points[i * 2 + 1] = points[i * 2] * 1.07f;
+                points[i * 2 + 1] = points[i * 2] * 1.16f;
                 int n = (i + 1) % segments;
                 new[] { i * 2, i * 2 + 1, n * 2 + 1, i * 2, n * 2 + 1, n * 2 }.CopyTo(index, i * 6);
             }
